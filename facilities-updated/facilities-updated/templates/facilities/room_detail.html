@@ -1,0 +1,63 @@
+{% extends "facilities/layout.html" %}
+{% from "facilities/forms.html" import csrf, status, equipment_count, report_form with context %}
+{% block facility_content %}
+  <a href="{{ url_for('facilities.rooms') }}">← Back to rooms</a>
+  <div class="fac-heading">
+    <div>
+      <h2>{{ room.name }}</h2>
+      <p class="fac-muted">{{ room.building }} · {{ room.floor_label }} · {{ room.room_type }}</p>
+    </div>
+    {{ status(room.status) }}
+  </div>
+  <div class="fac-card">
+    <dl class="fac-facts">
+      <div><dt>Capacity</dt><dd>{{ room.capacity }} seats</dd></div>
+      {% if room.bookable %}
+        <div><dt>Occupancy</dt><dd>{{ 'In use until ' ~ (room.busy_until|fac_time) if room.occupancy == 'IN_USE' else ('Free now' if room.occupancy == 'FREE' else 'Unknown') }}</dd></div>
+        {% if room.next_booking_at %}<div><dt>Next booking (IST)</dt><dd>{{ room.next_booking_at|fac_dt }}</dd></div>{% endif %}
+      {% endif %}
+    </dl>
+    {% if room.status_reason %}<p class="fac-note">{{ room.status_reason }}</p>{% endif %}
+    {% if room.description %}<p>{{ room.description }}</p>{% endif %}
+    {% if room.features %}<p class="fac-muted">{{ room.features|join(' · ') }}</p>{% endif %}
+    {% if can_manage %}
+      <div class="fac-actions">
+        <a class="fac-button" href="{{ url_for('facilities.room_edit', room_id=room.room_id) }}">Edit room</a>
+        <form action="{{ url_for('facilities.room_active', room_id=room.room_id) }}" method="post" class="fac-actions">
+          {{ csrf() }}
+          <input type="hidden" name="active" value="{{ '1' if room.status == 'INACTIVE' else '0' }}">
+          {% if room.status != 'INACTIVE' %}
+            <label class="fac-check"><input type="checkbox" name="force" value="1"> Override the upcoming-booking check</label>
+          {% endif %}
+          <button type="submit" class="fac-button secondary">{{ 'Activate room' if room.status == 'INACTIVE' else 'Deactivate room' }}</button>
+        </form>
+      </div>
+    {% endif %}
+  </div>
+
+  <section class="fac-card fac-section">
+    <h3>Equipment</h3>
+    <dl class="fac-equipment">
+      {% for item in room.equipment %}
+        <div><dt>{{ item.name }}</dt><dd>{{ equipment_count(item) }}</dd></div>
+      {% else %}
+        <div><dt>No equipment listed for this room.</dt></div>
+      {% endfor %}
+    </dl>
+  </section>
+
+  <section class="fac-card fac-section">
+    <h3>Maintenance history</h3>
+    {% for ticket in room.tickets %}
+      <div class="fac-card-top fac-note"><span>{{ ticket.title }}</span>{{ status(ticket.status) }}</div>
+    {% else %}
+      <p class="fac-muted">No maintenance reports for this room.</p>
+    {% endfor %}
+    <a href="{{ url_for('facilities.maintenance') }}">View maintenance board</a>
+  </section>
+  {% if targets %}
+    <details class="fac-card fac-section"><summary>Report a problem</summary>
+      {{ report_form(targets, url_for('facilities.room_detail', room_id=room.room_id), 'room:' ~ room.room_id) }}
+    </details>
+  {% endif %}
+{% endblock %}

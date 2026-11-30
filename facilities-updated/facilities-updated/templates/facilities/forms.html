@@ -1,0 +1,52 @@
+{% macro csrf() -%}
+  <input type="hidden" name="facility_csrf" value="{{ facility_csrf_token() }}">
+{%- endmacro %}
+
+{% macro status(value) -%}
+  <span class="fac-pill fac-{{ value|lower }}">
+    {{ {'AVAILABLE': 'Operational', 'MAINTENANCE': 'Under maintenance', 'INACTIVE': 'Inactive'}.get(value, value|replace('_', ' ')|capitalize) }}
+  </span>
+{%- endmacro %}
+
+{% macro select(name, label, values, current='', blank='All') -%}
+  <label>{{ label }}
+    <select name="{{ name }}">
+      {% if blank is not none %}<option value="">{{ blank }}</option>{% endif %}
+      {% for value in values %}
+        <option value="{{ value }}"{% if current|string|lower == value|string|lower %} selected{% endif %}>{{ value }}</option>
+      {% endfor %}
+    </select>
+  </label>
+{%- endmacro %}
+
+{% macro equipment_count(item) -%}
+  {% if item.has_booking_data %}
+    {{ item.available_now }} of {{ item.total }} available
+  {% else %}
+    {{ item.working }} of {{ item.total }} working · Reservations unknown
+  {% endif %}
+{%- endmacro %}
+
+{% macro report_form(targets, next_url, chosen='') %}
+  <form method="post" action="{{ url_for('facilities.report_issue') }}" class="fac-form">
+    {{ csrf() }}
+    <input type="hidden" name="next" value="{{ next_url }}">
+    <label>Affected room or equipment
+      <select name="target" required>
+        <option value="">Choose a target</option>
+        {% for target in targets %}
+          <option value="{{ target.value }}"{% if target.value == chosen %} selected{% endif %}>{{ target.label }} · {{ target.group }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Issue title <input name="title" required minlength="4" maxlength="100"></label>
+    <label>What happened? <textarea name="description" rows="3" maxlength="600"></textarea></label>
+    {{ select('priority', 'Priority', ['Low', 'Medium', 'High', 'Urgent'], 'Medium', none) }}
+    <label>Units affected (equipment only) <input name="units" type="number" min="1" value="1"></label>
+    {% if can_manage %}
+      <label class="fac-check"><input type="checkbox" name="blocks_room" value="1"> Close the room for maintenance</label>
+      <label>Expected fix date <input type="date" name="expected_fix"></label>
+    {% endif %}
+    <button class="fac-button" type="submit">Submit report</button>
+  </form>
+{% endmacro %}

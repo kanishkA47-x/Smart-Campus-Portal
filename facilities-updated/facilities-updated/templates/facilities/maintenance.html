@@ -1,0 +1,62 @@
+{% extends "facilities/layout.html" %}
+{% from "facilities/forms.html" import csrf, status as status_badge, select, report_form with context %}
+{% block facility_content %}
+  <div class="fac-heading">
+    <div><h2>Maintenance board</h2><p class="fac-muted">Track repairs and report problems with a room or piece of equipment.</p></div>
+  </div>
+  {% if targets %}
+    <details class="fac-card fac-section"><summary>Report a problem</summary>
+      {{ report_form(targets, url_for('facilities.maintenance')) }}
+    </details>
+  {% endif %}
+  <form method="get" class="fac-filters fac-section">
+    {{ select('status', 'Ticket status', ['Open', 'Closed', 'All'], status, none) }}
+    {{ select('priority', 'Priority', ['Low', 'Medium', 'High', 'Urgent'], priority, 'All priorities') }}
+    <div class="fac-actions"><button type="submit" class="fac-button">Apply filters</button><a href="{{ url_for('facilities.maintenance') }}">Reset</a></div>
+  </form>
+  <p class="fac-muted fac-results">{{ tickets|length }} tickets found</p>
+  <div class="fac-grid">
+    {% for ticket in tickets %}
+      <article class="fac-card">
+        <div class="fac-card-top"><span class="fac-muted">{{ ticket.priority|capitalize }} priority</span>{{ status_badge(ticket.status) }}</div>
+        <h3>{{ ticket.title }}</h3>
+        <p class="fac-muted">{{ ticket.room_name }} · {{ ticket.subject }}</p>
+        {% if ticket.description %}<p>{{ ticket.description }}</p>{% endif %}
+        <dl class="fac-facts">
+          {% if ticket.reported_at %}<div><dt>Reported (IST)</dt><dd>{{ ticket.reported_at|fac_dt }}</dd></div>{% endif %}
+          {% if ticket.expected_fix %}<div><dt>Expected fix</dt><dd>{{ ticket.expected_fix|fac_date }}</dd></div>{% endif %}
+          {% if ticket.units_affected %}<div><dt>Units affected</dt><dd>{{ ticket.units_affected }}</dd></div>{% endif %}
+          {% if ticket.blocks_room and ticket.status == 'IN_PROGRESS' %}<div><dt>Room access</dt><dd>Closed for maintenance</dd></div>{% endif %}
+        </dl>
+        {% if ticket.closing_note %}<p class="fac-note">{{ ticket.closing_note }}</p>{% endif %}
+        {% if can_manage and ticket.status in ['REPORTED', 'IN_PROGRESS'] %}
+          <details class="fac-note"><summary>Manage ticket</summary>
+            {% if ticket.status == 'REPORTED' %}
+              <form method="post" class="fac-form" action="{{ url_for('facilities.ticket_accept', ticket_id=ticket.ticket_id) }}">
+                {{ csrf() }}
+                {% if ticket.equipment_id is none %}
+                  <label class="fac-check"><input type="checkbox" name="blocks_room" value="1"> Close the room for maintenance</label>
+                {% endif %}
+                <label>Expected fix date <input type="date" name="expected_fix"></label>
+                <button type="submit" class="fac-button">Accept ticket</button>
+              </form>
+              <form method="post" class="fac-form" action="{{ url_for('facilities.ticket_dismiss', ticket_id=ticket.ticket_id) }}">
+                {{ csrf() }}
+                <label>Dismissal reason <input name="note" required minlength="3" maxlength="300"></label>
+                <button type="submit" class="fac-button secondary">Dismiss ticket</button>
+              </form>
+            {% else %}
+              <form method="post" class="fac-form" action="{{ url_for('facilities.ticket_resolve', ticket_id=ticket.ticket_id) }}">
+                {{ csrf() }}
+                <label>Resolution note <input name="note" required minlength="3" maxlength="300"></label>
+                <button type="submit" class="fac-button">Resolve ticket</button>
+              </form>
+            {% endif %}
+          </details>
+        {% endif %}
+      </article>
+    {% else %}
+      <p class="fac-notice">No tickets match these filters.</p>
+    {% endfor %}
+  </div>
+{% endblock %}
