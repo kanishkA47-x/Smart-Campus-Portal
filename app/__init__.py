@@ -2,7 +2,7 @@
 import os
 import sqlite3
 
-from flask import Flask
+from flask import Flask, redirect, url_for, session
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
 
@@ -24,14 +24,13 @@ def enable_sqlite_foreign_keys(dbapi_connection, connection_record):
 
 
 # ==========================================
-# FLASK APPLICATION FACTORY
+# APPLICATION FACTORY
 # ==========================================
 
 def create_app(test_config=None):
 
     app = Flask(__name__)
 
-    # Default configuration
     app.config["SECRET_KEY"] = os.environ.get(
         "SECRET_KEY",
         "development-key-change-before-deployment"
@@ -43,26 +42,45 @@ def create_app(test_config=None):
 
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
-    # Override configuration during testing
+    app.config["SESSION_COOKIE_HTTPONLY"] = True
+    app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+
+    # Allow custom test configuration
     if test_config is not None:
         app.config.update(test_config)
 
-    # Initialise database
+    # Initialise SQLAlchemy
     db.init_app(app)
 
-    # Register organisation blueprint
+    # Register organisation module
     from app.organizations import organizations_bp
     from app.organizations import routes as organization_routes
 
     app.register_blueprint(organizations_bp)
 
+    # Register authentication module
+    from app.auth import auth_bp
+    from app.auth import routes as auth_routes
+
+    app.register_blueprint(auth_bp)
+
     # Create database tables
     with app.app_context():
         db.create_all()
 
-    # Home page
+    # Main homepage
     @app.route("/")
     def home():
-        return "Welcome to Smart Campus Portal!"
+
+        if session.get("user_id"):
+
+            if session.get("organization_id"):
+                return redirect(url_for("auth.dashboard"))
+
+            return redirect(
+                url_for("auth.select_organization")
+            )
+
+        return redirect(url_for("auth.login"))
 
     return app

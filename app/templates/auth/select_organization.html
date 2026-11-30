@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}Select Organisation{% endblock %}
+
+{% block content %}
+
+<div class="auth-card wide-card">
+
+    <h1>Select Your Organisation</h1>
+
+    <p class="subtitle">
+        Choose the organisation you want to access.
+    </p>
+
+    {% if memberships %}
+
+        {% for membership in memberships %}
+
+            <form method="POST"
+                  action="{{ url_for('auth.select_organization') }}"
+                  class="organization-form">
+
+                <input
+                    type="hidden"
+                    name="organization_id"
+                    value="{{ membership.organization_id }}"
+                >
+
+                <div>
+                    <h3>{{ membership.organization.name }}</h3>
+
+                    <p>
+                        Code: {{ membership.organization.code }}
+                    </p>
+
+                    <p>
+                        Your role: {{ membership.role }}
+                    </p>
+                </div>
+
+                <button class="primary-button" type="submit">
+                    Continue
+                </button>
+
+            </form>
+
+        {% endfor %}
+
+    {% else %}
+
+        <div class="message warning">
+
+            You have successfully logged in, but you are not
+            yet a member of any active organisation.
+
+            Please contact your organisation administrator
+            to get added.
+
+        </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

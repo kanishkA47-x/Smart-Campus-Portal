@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | Smart Campus Portal{% endblock %}
+
+{% block content %}
+
+<div class="dashboard">
+
+    <h1>Hello, {{ user.name }}!</h1>
+
+    <p class="subtitle">
+        Welcome to your organisation dashboard.
+    </p>
+
+    <div class="info-card">
+
+        <h2>{{ organization.name }}</h2>
+
+        <p>
+            <strong>Organisation Code:</strong>
+            {{ organization.code }}
+        </p>
+
+        <p>
+            <strong>Your Role:</strong>
+            {{ membership.role.replace('_', ' ').title() }}
+        </p>
+
+        <p>
+            <strong>Account Email:</strong>
+            {{ user.email }}
+        </p>
+
+    </div>
+
+    <h2>Available Services</h2>
+
+    <div class="service-grid">
+
+        {% for module in modules %}
+
+            <div class="service-card">
+
+                {% if module.module_key == "room_booking" %}
+
+                    <h3>Room Booking</h3>
+
+                    <p>
+                        Manage and reserve campus rooms.
+                    </p>
+
+                {% elif module.module_key == "night_permissions" %}
+
+                    <h3>Night Permissions</h3>
+
+                    <p>
+                        Manage hostel night permission requests.
+                    </p>
+
+                {% endif %}
+
+                <span class="status-active">Enabled</span>
+
+            </div>
+
+        {% endfor %}
+
+        {% if not modules %}
+
+            <p>No services are currently enabled.</p>
+
+        {% endif %}
+
+    </div>
+
+    <form action="{{ url_for('auth.select_organization') }}"
+          method="GET">
+
+        <button class="secondary-button" type="submit">
+            Switch Organisation
+        </button>
+
+    </form>
+
+</div>
+
+{% endblock %}
