@@ -1,4 +1,10 @@
+import hmac
+import secrets
 
+from flask import current_app
+
+from google.oauth2 import id_token
+from google.auth.transport.requests import Request as GoogleRequest
 from functools import wraps
 
 from flask import (
@@ -381,3 +387,192 @@ def logout():
     flash("You have been logged out successfully.", "success")
 
     return redirect(url_for("auth.login"))
+
+# =====================================================
+# GOOGLE SIGN-IN
+# =====================================================
+
+@auth_bp.route("/google", methods=["POST"])
+def google_login():
+
+    # 1. Check Google's double-submit CSRF protection
+    cookie_token = request.cookies.get("g_csrf_token")
+    form_token = request.form.get("g_csrf_token")
+
+    if (
+        not cookie_token
+        or not form_token
+        or not hmac.compare_digest(cookie_token, form_token)
+    ):
+        return "Invalid Google sign-in request.", 400
+
+    # 2. Get Google Client ID
+    client_id = current_app.config.get("GOOGLE_CLIENT_ID")
+
+    if not client_id:
+        flash("Google sign-in is not configured.", "error")
+        return redirect(url_for("auth.login"))
+
+    # 3. Receive Google's ID token
+    credential = request.form.get("credential")
+
+    if not credential:
+        flash("Google did not provide an ID token.", "error")
+        return redirect(url_for("auth.login"))
+
+    # 4. Verify token with Google
+    try:
+
+        google_user = id_token.verify_oauth2_token(
+            credential,
+            GoogleRequest(),
+            client_id
+        )
+
+    except ValueError:
+
+        flash("Google account verification failed.", "error")
+        return redirect(url_for("auth.login"))
+
+    except Exception:
+
+        current_app.logger.exception(
+            "Google token verification service failed."
+        )
+
+        flash("Google sign-in is temporarily unavailable.", "error")
+        return redirect(url_for("auth.login"))
+
+    # 5. Validate token claims
+    if google_user.get("iss") not in (
+        "accounts.google.com",
+        "https://accounts.google.com"
+    ):
+        flash("Invalid Google token issuer.", "error")
+        return redirect(url_for("auth.login"))
+
+    if google_user.get("aud") != client_id:
+        flash("Google token was issued for another application.", "error")
+        return redirect(url_for("auth.login"))
+
+    email = google_user.get("email", "").strip().lower()
+    google_sub = google_user.get("sub")
+    email_verified = google_user.get("email_verified") is True
+    hosted_domain = google_user.get("hd")
+
+    if not email or not google_sub or not email_verified:
+
+        flash("Your Google email must be verified.", "error")
+        return redirect(url_for("auth.login"))
+
+    # Google is authoritative for Gmail addresses and
+    # verified Google Workspace addresses.
+    is_gmail = email.endswith("@gmail.com")
+    is_workspace = bool(hosted_domain)
+
+    if not (is_gmail or is_workspace):
+
+        flash(
+            "Please use a Gmail or Google Workspace account.",
+            "error"
+        )
+
+        return redirect(url_for("auth.login"))
+
+    # 6. Find existing account by stable Google ID
+    user = User.query.filter_by(
+        google_sub=google_sub
+    ).first()
+
+    if user is None:
+
+        # Check whether an account with this email already exists
+        user = User.query.filter_by(
+            email=email
+        ).first()
+
+        if user is not None:
+
+            # Do not overwrite a different Google identity
+            if user.google_sub and user.google_sub != google_sub:
+
+                flash(
+                    "This email is linked to another Google account.",
+                    "error"
+                )
+
+                return redirect(url_for("auth.login"))
+
+            # Link this verified Google identity
+            user.google_sub = google_sub
+
+        else:
+
+            # 7. Create a new Google-based account
+            user = User(
+                name=google_user.get("name") or email.split("@")[0],
+                email=email,
+                google_sub=google_sub
+            )
+
+            # Create an unknown random password so that
+            # the existing non-null password_hash field works.
+            user.set_password(secrets.token_urlsafe(48))
+
+            db.session.add(user)
+
+    user.email_verified = True
+
+    try:
+
+        db.session.commit()
+
+    except Exception:
+
+        db.session.rollback()
+
+        current_app.logger.exception(
+            "Could not save Google account."
+        )
+
+        flash("Could not create or link your Google account.", "error")
+        return redirect(url_for("auth.login"))
+
+    # 8. Create Flask session
+    session.clear()
+
+    session["user_id"] = user.user_id
+
+    # 9. Check organisation memberships
+    memberships = (
+        Membership.query
+        .join(
+            Organization,
+            Membership.organization_id == Organization.organization_id
+        )
+        .filter(
+            Membership.user_id == user.user_id,
+            Organization.is_active.is_(True)
+        )
+        .all()
+    )
+
+    if not memberships:
+
+        flash(
+            "Google sign-in successful. Ask an organisation administrator to add you.",
+            "warning"
+        )
+
+        return redirect(url_for("auth.select_organization"))
+
+    if len(memberships) == 1:
+
+        membership = memberships[0]
+
+        session["organization_id"] = membership.organization_id
+        session["membership_id"] = membership.membership_id
+
+        return redirect(url_for("auth.dashboard"))
+
+    return redirect(url_for("auth.select_organization"))

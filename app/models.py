@@ -80,6 +80,19 @@ class User(db.Model):
 
     password_hash = db.Column(db.String(256), nullable=False)
 
+    # Google Sign-In fields
+    google_sub = db.Column(
+        db.String(255),
+        unique=True,
+        nullable=True
+    )
+
+    email_verified = db.Column(
+        db.Boolean,
+        default=False,
+        nullable=False
+    )
+
     created_at = db.Column(
         db.DateTime,
         default=datetime.utcnow,

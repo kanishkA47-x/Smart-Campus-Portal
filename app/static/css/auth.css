@@ -1,25 +1,37 @@
 
+/* =====================================================
+   1. GLOBAL STYLES
+===================================================== */
+
 * {
+    margin: 0;
+    padding: 0;
     box-sizing: border-box;
 }
 
 body {
-    margin: 0;
     font-family: Arial, Helvetica, sans-serif;
-    background: #f3f6fb;
-    color: #1f2937;
+    background: #f3f5f9;
+    color: #222;
     min-height: 100vh;
     display: flex;
     flex-direction: column;
 }
 
+
+/* =====================================================
+   2. NAVBAR
+===================================================== */
+
 .navbar {
+    width: 100%;
+    min-height: 65px;
     background: #172554;
     color: white;
-    padding: 18px 8%;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    padding: 12px 7%;
 }
 
 .brand {
@@ -29,108 +41,192 @@ body {
     font-weight: bold;
 }
 
+.logout-button {
+    background: #ef4444;
+    color: white;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.logout-button:hover {
+    background: #dc2626;
+}
+
+
+/* =====================================================
+   3. MAIN CONTAINER
+===================================================== */
+
 .main-container {
+    flex: 1;
     width: 100%;
     max-width: 1100px;
-    margin: 45px auto;
-    padding: 0 20px;
-    flex: 1;
+    margin: 40px auto;
+    padding: 20px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
 }
+
+
+/* =====================================================
+   4. AUTHENTICATION CARD
+===================================================== */
 
 .auth-card {
-    background: white;
     width: 100%;
     max-width: 440px;
-    margin: 20px auto;
+    background: white;
     padding: 35px;
-    border-radius: 14px;
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.07);
+    border-radius: 12px;
+    box-shadow: 0 5px 25px rgba(0, 0, 0, 0.08);
 }
 
-.wide-card {
-    max-width: 650px;
-}
-
-h1 {
-    margin-top: 0;
+.auth-card h1 {
+    text-align: center;
     color: #172554;
+    margin-bottom: 12px;
+    font-size: 28px;
 }
 
 .subtitle {
-    color: #64748b;
-    margin-bottom: 25px;
-    line-height: 1.6;
-}
-
-label {
-    display: block;
-    margin: 17px 0 7px;
-    font-weight: bold;
+    text-align: center;
+    color: #666;
     font-size: 14px;
+    margin-bottom: 25px;
 }
 
-input {
+
+/* =====================================================
+   5. FORM ELEMENTS
+===================================================== */
+
+.auth-card label {
+    display: block;
+    margin-bottom: 7px;
+    margin-top: 16px;
+    font-size: 14px;
+    font-weight: bold;
+    color: #333;
+}
+
+.auth-card input,
+.auth-card select,
+.auth-card textarea {
     width: 100%;
     padding: 12px;
-    border: 1px solid #cbd5e1;
-    border-radius: 7px;
-    font-size: 15px;
-}
-
-input:focus {
-    outline: 2px solid #93c5fd;
-    border-color: #2563eb;
-}
-
-button {
-    cursor: pointer;
-    border: none;
-    border-radius: 7px;
-    padding: 12px 18px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
     font-size: 14px;
-    font-weight: bold;
+    outline: none;
+    background: white;
 }
+
+.auth-card input:focus,
+.auth-card select:focus,
+.auth-card textarea:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+}
+
+
+/* =====================================================
+   6. PRIMARY BUTTON
+===================================================== */
 
 .primary-button {
-    background: #1d4ed8;
+    width: 100%;
+    padding: 13px;
+    margin-top: 22px;
+    background: #2563eb;
     color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background 0.2s;
 }
 
 .primary-button:hover {
-    background: #1e40af;
+    background: #1d4ed8;
 }
 
-.auth-card .primary-button {
+
+/* =====================================================
+   7. GOOGLE SIGN-IN
+===================================================== */
+
+.google-divider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 25px 0 15px;
+    color: #777;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.google-divider::before,
+.google-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: #ddd;
+    margin: 0 12px;
+}
+
+.google-button-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
     width: 100%;
-    margin-top: 24px;
+    min-height: 45px;
+    margin: 15px 0;
+    overflow: visible;
 }
 
-.secondary-button {
-    background: #e2e8f0;
-    color: #172554;
-    margin-top: 25px;
+.g_id_signin {
+    display: inline-block;
+    min-height: 40px;
 }
 
-.logout-button {
-    background: #dc2626;
-    color: white;
-}
+
+/* =====================================================
+   8. LINKS
+===================================================== */
 
 .bottom-text {
     text-align: center;
-    margin-top: 24px;
+    margin-top: 20px;
     font-size: 14px;
+    color: #555;
 }
 
-a {
-    color: #1d4ed8;
+.bottom-text a {
+    color: #2563eb;
+    text-decoration: none;
+    font-weight: bold;
 }
+
+.bottom-text a:hover {
+    text-decoration: underline;
+}
+
+
+/* =====================================================
+   9. ALERT MESSAGES
+===================================================== */
 
 .message {
-    padding: 13px 16px;
-    margin-bottom: 18px;
-    border-radius: 8px;
-    line-height: 1.5;
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 15px;
+    border-radius: 6px;
+    font-size: 14px;
 }
 
 .message.success {
@@ -138,7 +234,8 @@ a {
     color: #166534;
 }
 
-.message.error {
+.message.error,
+.message.danger {
     background: #fee2e2;
     color: #991b1b;
 }
@@ -148,73 +245,83 @@ a {
     color: #92400e;
 }
 
-.organization-form {
-    border: 1px solid #e2e8f0;
-    padding: 18px;
-    margin-top: 16px;
-    border-radius: 9px;
+.message.info {
+    background: #dbeafe;
+    color: #1e40af;
 }
 
-.organization-form .primary-button {
+
+/* =====================================================
+   10. DASHBOARD
+===================================================== */
+
+.dashboard-card {
     width: 100%;
-    margin-top: 12px;
-}
-
-.organization-form h3 {
-    color: #172554;
-}
-
-.dashboard {
+    max-width: 900px;
     background: white;
     padding: 30px;
-    border-radius: 14px;
+    border-radius: 12px;
+    box-shadow: 0 5px 25px rgba(0, 0, 0, 0.08);
 }
 
-.info-card,
-.service-card {
-    border: 1px solid #e2e8f0;
-    padding: 22px;
-    border-radius: 10px;
-    margin: 18px 0;
-}
-
-.service-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 18px;
-}
-
-.service-card h3 {
+.dashboard-card h1 {
     color: #172554;
+    margin-bottom: 15px;
 }
 
-.status-active {
-    display: inline-block;
-    color: #166534;
-    background: #dcfce7;
-    padding: 6px 10px;
-    border-radius: 20px;
-    font-size: 12px;
-    font-weight: bold;
+.dashboard-card p {
+    color: #555;
+    line-height: 1.6;
 }
+
+.module-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    padding: 20px;
+    margin-top: 15px;
+    border-radius: 8px;
+}
+
+
+/* =====================================================
+   11. FOOTER
+===================================================== */
 
 footer {
+    width: 100%;
+    background: #172554;
+    color: white;
     text-align: center;
-    padding: 20px;
-    color: #64748b;
+    padding: 18px;
     font-size: 13px;
 }
 
+
+/* =====================================================
+   12. RESPONSIVE DESIGN
+===================================================== */
+
 @media (max-width: 600px) {
+
     .navbar {
-        padding: 16px 5%;
+        padding: 12px 5%;
     }
 
     .brand {
         font-size: 17px;
     }
 
-    .auth-card {
-        padding: 24px;
+    .main-container {
+        margin: 20px auto;
+        padding: 12px;
     }
+
+    .auth-card {
+        padding: 25px 20px;
+    }
+
+    .auth-card h1 {
+        font-size: 24px;
+    }
+
 }

@@ -1,0 +1,180 @@
+
+{% extends "base.html" %}
+
+{% block title %}Register Organisation{% endblock %}
+
+{% block content %}
+
+<div class="auth-card">
+
+    <h1>Register Your Organisation</h1>
+
+    <p class="subtitle">
+        Bring your institution onto the Smart Campus Portal.
+    </p>
+
+    <form id="organizationForm">
+
+        <label>Organisation Name</label>
+        <input
+            type="text"
+            name="organization_name"
+            placeholder="Enter college or university name"
+            maxlength="150"
+            required
+        >
+
+        <label>Organisation Code</label>
+        <input
+            type="text"
+            name="organization_code"
+            placeholder="Example: THAPAR01"
+            minlength="3"
+            maxlength="50"
+            pattern="[A-Za-z0-9_-]+"
+            required
+        >
+
+        <label>Administrator Name</label>
+        <input
+            type="text"
+            name="admin_name"
+            placeholder="Enter administrator name"
+            maxlength="100"
+            required
+        >
+
+        <label>Administrator Email</label>
+        <input
+            type="email"
+            name="admin_email"
+            placeholder="Enter administrator email"
+            maxlength="120"
+            required
+        >
+
+        <label>Create Password</label>
+        <input
+            type="password"
+            name="password"
+            placeholder="Minimum 8 characters"
+            minlength="8"
+            required
+        >
+
+        <h3>Choose Services</h3>
+
+        <label class="service-option">
+            <input
+                type="checkbox"
+                name="enabled_modules"
+                value="room_booking"
+                checked
+            >
+            Room Booking
+        </label>
+
+        <label class="service-option">
+            <input
+                type="checkbox"
+                name="enabled_modules"
+                value="night_permissions"
+            >
+            Night Permissions
+        </label>
+
+        <button class="primary-button" type="submit">
+            Register Organisation
+        </button>
+
+    </form>
+
+    <div id="result" class="message" hidden></div>
+
+    <p class="bottom-text">
+        Already have an account?
+        <a href="{{ url_for('auth.login') }}">Login</a>
+    </p>
+
+</div>
+
+<script>
+const form = document.getElementById("organizationForm");
+const result = document.getElementById("result");
+
+form.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    const formData = new FormData(form);
+
+    const enabledModules = Array.from(
+        form.querySelectorAll(
+            'input[name="enabled_modules"]:checked'
+        )
+    ).map(input => input.value);
+
+    if (enabledModules.length === 0) {
+        result.hidden = false;
+        result.className = "message error";
+        result.textContent = "Please select at least one service.";
+        return;
+    }
+
+    const payload = {
+        organization_name: formData.get("organization_name"),
+        organization_code: formData.get("organization_code"),
+        admin_name: formData.get("admin_name"),
+        admin_email: formData.get("admin_email"),
+        password: formData.get("password"),
+        enabled_modules: enabledModules
+    };
+
+    try {
+
+        const response = await fetch(
+            "{{ url_for('organizations.register_organization') }}",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(payload)
+            }
+        );
+
+        const data = await response.json();
+
+        result.hidden = false;
+
+        if (response.ok) {
+
+            result.className = "message success";
+
+            result.textContent =
+                "Organisation registered successfully! " +
+                "Your organisation code is " +
+                data.organization.code +
+                ". You can now log in.";
+
+            form.reset();
+
+        } else {
+
+            result.className = "message error";
+            result.textContent = data.error || "Registration failed.";
+
+        }
+
+    } catch (error) {
+
+        result.hidden = false;
+        result.className = "message error";
+        result.textContent = "Could not connect to the server.";
+
+    }
+
+});
+</script>
+
+{% endblock %}

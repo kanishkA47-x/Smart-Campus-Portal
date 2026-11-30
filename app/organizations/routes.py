@@ -1,7 +1,7 @@
 
 import re
 
-from flask import request, jsonify, session
+from flask import request, jsonify, session, render_template
 from sqlalchemy.exc import IntegrityError
 
 from . import organizations_bp
