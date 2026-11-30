@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}Login | Smart Campus Portal{% endblock %}
+
+{% block content %}
+
+<div class="auth-card">
+
+    <h1>Welcome Back!</h1>
+
+    <p class="subtitle">
+        Login to access your Smart Campus Portal.
+    </p>
+
+    <form method="POST" action="{{ url_for('auth.login') }}">
+
+        <label>Email Address</label>
+
+        <input
+            type="email"
+            name="email"
+            placeholder="Enter your email"
+            autocomplete="email"
+            required
+        >
+
+        <label>Password</label>
+
+        <input
+            type="password"
+            name="password"
+            placeholder="Enter your password"
+            autocomplete="current-password"
+            required
+        >
+
+        <button class="primary-button" type="submit">
+            Login
+        </button>
+
+    </form>
+
+    <p class="bottom-text">
+        Don't have an account?
+        <a href="{{ url_for('auth.register') }}">
+            Register here
+        </a>
+    </p>
+
+</div>
+
+{% endblock %}
