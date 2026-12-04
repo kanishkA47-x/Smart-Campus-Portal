@@ -545,3 +545,107 @@ class MaintenanceTicket(db.Model):
 
     def __repr__(self):
         return f"<MaintenanceTicket {self.ticket_id}: {self.status}>"
+
+class ItemBooking(db.Model):
+    __tablename__ = "item_bookings"
+
+    item_booking_id = db.Column(
+        db.Integer,
+        primary_key=True
+    )
+
+    organization_id = db.Column(
+        db.Integer,
+        nullable=False
+    )
+
+    equipment_id = db.Column(
+        db.Integer,
+        nullable=False
+    )
+
+    membership_id = db.Column(
+        db.Integer,
+        nullable=False
+    )
+
+    quantity = db.Column(
+        db.Integer,
+        nullable=False
+    )
+
+    start_date = db.Column(
+        db.Date,
+        nullable=False
+    )
+
+    return_date = db.Column(
+        db.Date,
+        nullable=False
+    )
+
+    purpose = db.Column(
+        db.String(300),
+        nullable=False
+    )
+
+    status = db.Column(
+        db.String(30),
+        nullable=False,
+        default="PENDING"
+    )
+
+    reviewed_by_membership_id = db.Column(
+        db.Integer,
+        nullable=True
+    )
+
+    rejection_reason = db.Column(
+        db.String(300),
+        nullable=True
+    )
+
+    created_at = db.Column(
+        db.DateTime,
+        default=datetime.utcnow,
+        nullable=False
+    )
+
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "equipment_id"],
+            ["equipment.organization_id", "equipment.equipment_id"],
+            name="item_booking_organization_equipment"
+        ),
+
+        ForeignKeyConstraint(
+            ["organization_id", "membership_id"],
+            ["memberships.organization_id", "memberships.membership_id"],
+            name="item_booking_organization_membership"
+        ),
+
+        ForeignKeyConstraint(
+            ["organization_id", "reviewed_by_membership_id"],
+            ["memberships.organization_id", "memberships.membership_id"],
+            name="item_booking_organization_reviewer"
+        ),
+
+        CheckConstraint(
+            "quantity > 0",
+            name="positive_item_booking_quantity"
+        ),
+
+        CheckConstraint(
+            "start_date <= return_date",
+            name="valid_item_booking_dates"
+        ),
+
+        CheckConstraint(
+            "status IN ('PENDING', 'APPROVED', 'REJECTED', 'CANCELLED')",
+            name="valid_item_booking_status"
+        ),
+    )
+
+    def __repr__(self):
+        return f"<ItemBooking {self.item_booking_id}: {self.status}>"
+

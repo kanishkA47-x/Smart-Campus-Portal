@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}Request Equipment | Smart Campus Portal{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <section class="dashboard-welcome">
+        <h1>Request Equipment</h1>
+        <p>Book campus equipment for your society, event or academic activity.</p>
+    </section>
+
+    <section class="dashboard-card">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <p class="flash-message {{ category }}">{{ message }}</p>
+            {% endfor %}
+        {% endwith %}
+
+        {% if equipment_items %}
+            <form method="POST" class="booking-form">
+                <label for="equipment_id">Equipment</label>
+                <select id="equipment_id" name="equipment_id" required>
+                    <option value="">Select equipment</option>
+                    {% for item in equipment_items %}
+                        <option value="{{ item.equipment_id }}">
+                            {{ item.name }} — {{ item.category }} (Total stock: {{ item.total_quantity }})
+                        </option>
+                    {% endfor %}
+                </select>
+
+                <label for="quantity">Quantity required</label>
+                <input
+                    type="number"
+                    id="quantity"
+                    name="quantity"
+                    min="1"
+                    value="1"
+                    required
+                >
+
+                <label for="start_date">Collection date</label>
+                <input type="date" id="start_date" name="start_date" required>
+
+                <label for="return_date">Return date</label>
+                <input type="date" id="return_date" name="return_date" required>
+
+                <label for="purpose">Purpose</label>
+                <textarea
+                    id="purpose"
+                    name="purpose"
+                    rows="4"
+                    maxlength="300"
+                    placeholder="Explain why you need this equipment..."
+                    required
+                ></textarea>
+
+                <button type="submit" class="btn-primary">Submit Request</button>
+                <a href="{{ url_for('item_bookings.index') }}">Cancel</a>
+            </form>
+        {% else %}
+            <p>No equipment has been added to the inventory yet.</p>
+            <a href="{{ url_for('item_bookings.index') }}">Back to Item Booking</a>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

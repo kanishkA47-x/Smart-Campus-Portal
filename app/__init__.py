@@ -46,19 +46,27 @@ def create_app(test_config=None):
     from app.bookings import bookings_bp
     app.register_blueprint(bookings_bp)
 
+    # Item booking
+    from app.item_bookings import item_bookings_bp
+    app.register_blueprint(item_bookings_bp)
+
     @app.context_processor
     def inject_google_client_id():
-        return {"google_client_id": app.config.get("GOOGLE_CLIENT_ID")}
+        return {
+            "google_client_id": app.config.get("GOOGLE_CLIENT_ID")
+        }
 
     from app.models import User, Membership
 
     # Facilities
     from app.facilities.repository import (
         SQLAlchemyFacilityRepository,
-        SQLAlchemyReservationSource
+        SQLAlchemyReservationSource,
     )
     from app.facilities.facility_management import FacilityService
-    from app.facilities.facility_blueprint import create_facilities_blueprint
+    from app.facilities.facility_blueprint import (
+        create_facilities_blueprint,
+    )
 
     def current_facilities_user():
         user_id = session.get("user_id")
@@ -101,15 +109,17 @@ def create_app(test_config=None):
         reservations=SQLAlchemyReservationSource(),
     )
 
-    app.register_blueprint(create_facilities_blueprint(
-        service=facility_service,
-        user_loader=current_facilities_user,
-        parent_template="base.html",
-        login_url="/auth/login",
-        logout_url="/auth/logout",
-    ))
+    app.register_blueprint(
+        create_facilities_blueprint(
+            service=facility_service,
+            user_loader=current_facilities_user,
+            parent_template="base.html",
+            login_url="/auth/login",
+            logout_url="/auth/logout",
+        )
+    )
 
-    # Creates missing tables without deleting existing records.
+    # Create missing database tables without deleting existing records.
     with app.app_context():
         db.create_all()
 
@@ -117,6 +127,7 @@ def create_app(test_config=None):
     def home():
         if session.get("user_id"):
             return redirect(url_for("auth.dashboard"))
+
         return redirect(url_for("auth.login"))
 
     return app

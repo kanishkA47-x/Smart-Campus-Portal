@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}Item Booking | Smart Campus Portal{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+
+    <section class="dashboard-welcome">
+        <h1>Item Booking</h1>
+        <p>Request, track and manage campus equipment reservations.</p>
+    </section>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <p class="flash-message {{ category }}">{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    {% if can_request %}
+        <section class="dashboard-card">
+            <h2>Need equipment?</h2>
+            <p>Submit a request for equipment and track its approval status.</p>
+            <a class="btn-primary" href="{{ url_for('item_bookings.create') }}">
+                Request Equipment
+            </a>
+        </section>
+    {% endif %}
+
+    <section class="dashboard-card">
+        <h2>
+            {% if is_manager %}
+                All Organisation Requests
+            {% else %}
+                My Equipment Requests
+            {% endif %}
+        </h2>
+
+        {% if bookings %}
+            <div class="table-responsive">
+                <table class="booking-table">
+                    <thead>
+                        <tr>
+                            <th>Equipment</th>
+                            <th>Quantity</th>
+                            <th>Collection</th>
+                            <th>Return</th>
+                            <th>Purpose</th>
+                            <th>Status</th>
+                            {% if is_manager %}
+                                <th>Review</th>
+                            {% else %}
+                                <th>Action</th>
+                            {% endif %}
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for booking in bookings %}
+                            {% set equipment = equipment_by_id.get(booking.equipment_id) %}
+                            <tr>
+                                <td>
+                                    {% if equipment %}
+                                        {{ equipment.name }}
+                                    {% else %}
+                                        Equipment unavailable
+                                    {% endif %}
+                                </td>
+
+                                <td>{{ booking.quantity }}</td>
+                                <td>{{ booking.start_date.strftime('%d %b %Y') }}</td>
+                                <td>{{ booking.return_date.strftime('%d %b %Y') }}</td>
+                                <td>{{ booking.purpose }}</td>
+
+                                <td>
+                                    <strong class="status-{{ booking.status|lower }}">
+                                        {{ booking.status }}
+                                    </strong>
+
+                                    {% if booking.rejection_reason %}
+                                        <p class="small-text">
+                                            Reason: {{ booking.rejection_reason }}
+                                        </p>
+                                    {% endif %}
+                                </td>
+
+                                <td>
+                                    {% if is_manager and booking.status == "PENDING" %}
+                                        <form
+                                            method="POST"
+                                            action="{{ url_for('item_bookings.decision', booking_id=booking.item_booking_id) }}"
+                                        >
+                                            <button
+                                                type="submit"
+                                                name="action"
+                                                value="approve"
+                                                class="btn-primary"
+                                            >
+                                                Approve
+                                            </button>
+                                        </form>
+
+                                        <form
+                                            method="POST"
+                                            action="{{ url_for('item_bookings.decision', booking_id=booking.item_booking_id) }}"
+                                        >
+                                            <input
+                                                type="text"
+                                                name="rejection_reason"
+                                                maxlength="300"
+                                                placeholder="Reason for rejection"
+                                                required
+                                            >
+                                            <button
+                                                type="submit"
+                                                name="action"
+                                                value="reject"
+                                                class="btn-danger"
+                                            >
+                                                Reject
+                                            </button>
+                                        </form>
+
+                                    {% elif not is_manager
+                                        and booking.membership_id == membership.membership_id
+                                        and booking.status in ["PENDING", "APPROVED"] %}
+
+                                        <form
+                                            method="POST"
+                                            action="{{ url_for('item_bookings.cancel', booking_id=booking.item_booking_id) }}"
+                                        >
+                                            <button type="submit" class="btn-danger">
+                                                Cancel
+                                            </button>
+                                        </form>
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p>No equipment booking requests found.</p>
+        {% endif %}
+    </section>
+
+    <section class="dashboard-card">
+        <h2>Campus Equipment Inventory</h2>
+
+        {% if equipment_items %}
+            <div class="equipment-grid">
+                {% for item in equipment_items %}
+                    <article class="equipment-card">
+                        <h3>{{ item.name }}</h3>
+                        <p>Category: {{ item.category }}</p>
+                        <p>Total stock: {{ item.total_quantity }}</p>
+                        {% if item.notes %}
+                            <p>{{ item.notes }}</p>
+                        {% endif %}
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p>No equipment is currently listed in the inventory.</p>
+        {% endif %}
+    </section>
+
+</div>
+{% endblock %}
