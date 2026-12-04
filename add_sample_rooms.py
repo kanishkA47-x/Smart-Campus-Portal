@@ -1,8 +1,7 @@
 
 from run import app
-from app.models import db, Room, Organization
-
-ORGANIZATION_ID = 1
+from app.models import db, Room
+from app.campus import campus_organization
 
 sample_rooms = [
     {
@@ -59,10 +58,8 @@ sample_rooms = [
 
 with app.app_context():
 
-    organization = db.session.get(Organization, ORGANIZATION_ID)
-
-    if not organization:
-        raise ValueError("Organisation ID 1 was not found.")
+    organization = campus_organization()
+    ORGANIZATION_ID = organization.organization_id
 
     added = 0
     skipped = 0

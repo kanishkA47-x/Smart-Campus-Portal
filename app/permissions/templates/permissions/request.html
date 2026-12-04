@@ -1,0 +1,18 @@
+{% extends 'permissions/layout.html' %}
+{% block night_content %}
+<div class="fac-heading"><div><h2>Request night permission</h2><p class="fac-muted">Enter your outing details and expected return time.</p></div><span class="fac-muted">India Standard Time (IST)</span></div>
+<div class="night-grid">
+<form class="fac-card night-form" method="post" action="{{ url_for('permissions.submit') }}">
+  <input type="hidden" name="night_csrf" value="{{ night_csrf }}">
+  <div class="night-fields">
+    <label>Planned exit<input type="datetime-local" name="planned_exit" value="{{ form.get('planned_exit','') }}" min="{{ night_now.strftime('%Y-%m-%dT%H:%M') }}" required></label>
+    <label>Expected return<input type="datetime-local" name="expected_return" value="{{ form.get('expected_return','') }}" required></label>
+    <label>Destination<input name="destination" placeholder="Where are you going?" value="{{ form.get('destination','') }}" required></label>
+    <label>Guardian contact<input type="tel" name="guardian_contact" placeholder="Enter contact number" value="{{ form.get('guardian_contact','') }}" pattern="[+]?[0-9]{10,13}" required></label>
+    <label class="night-full">Reason for request<textarea name="reason" rows="3" minlength="{{ night_policy.min_reason_length }}" placeholder="Briefly explain why you need to leave after curfew." required>{{ form.get('reason','') }}</textarea></label>
+  </div>
+  <div class="fac-actions"><button class="fac-button" type="submit">Submit request</button><a href="{{ url_for('permissions.mine') }}">View my requests</a></div>
+</form>
+<aside class="fac-card night-policy"><h3>Hostel guidelines</h3><dl class="fac-facts"><div><dt>Curfew</dt><dd>{{ night_policy.curfew_label }}</dd></div><div><dt>Night ends</dt><dd>{{ night_policy.night_end_time.strftime('%I:%M %p').lstrip('0') }}</dd></div><div><dt>Advance booking</dt><dd>{{ night_policy.max_advance_days }} days</dd></div><div><dt>Maximum outing</dt><dd>{{ night_policy.max_duration_hours }} hours</dd></div><div><dt>Return grace</dt><dd>{{ night_policy.return_grace_minutes }} min</dd></div></dl><p class="fac-muted">After approval, your single-use six-digit verification code appears in My requests. Show it to security when leaving.</p></aside>
+</div>
+{% endblock %}

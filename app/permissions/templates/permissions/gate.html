@@ -1,0 +1,10 @@
+{% extends 'permissions/layout.html' %}
+{% from 'permissions/_card.html' import details, action with context %}
+{% block night_content %}
+<div class="fac-heading"><div><h2>Gate verification</h2><p class="fac-muted">Verify approved exits and record student returns.</p></div><span class="fac-muted">India Standard Time (IST)</span></div>
+<dl class="fac-stats night-stats"><div><dt>Approved exits</dt><dd>{{ expected|length }}</dd></div><div><dt>Students outside</dt><dd>{{ outside|length }}</dd></div><div><dt>Overdue returns</dt><dd>{{ overdue|length }}</dd></div></dl>
+<div class="fac-heading"><h3>Approved exits</h3></div><div class="night-list">
+{% for p in expected %}<article class="fac-card night-request"><div>{{ details(p) }}</div><form class="fac-form" method="post" action="{{ url_for('permissions.act', permission_id=p.id, action='exit') }}"><input type="hidden" name="night_csrf" value="{{ night_csrf }}"><label>Student verification code<input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="6-digit code" autocomplete="off"></label><button class="fac-button" type="submit">Verify exit</button></form></article>{% else %}<p class="fac-notice">No approved exits.</p>{% endfor %}</div>
+<div class="fac-heading"><h3>Students outside</h3></div><div class="night-list">
+{% for p in outside %}<article class="fac-card night-request"><div>{{ details(p) }}{% if p.id in overdue %}<span class="fac-pill night-rejected">Overdue return</span>{% endif %}</div><div>{{ action(p,'return','Record return',night_csrf) }}</div></article>{% else %}<p class="fac-notice">No students currently outside.</p>{% endfor %}</div>
+{% endblock %}

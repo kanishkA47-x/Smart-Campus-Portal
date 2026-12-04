@@ -1,0 +1,9 @@
+{% macro details(p) %}
+<div class="fac-card-top"><span class="fac-muted">Request #{{ p.id }}</span><span class="fac-pill night-{{ p.status.value|lower }}">{{ p.status.value|title }}</span></div>
+<h3>{{ p.destination }}</h3><p class="fac-muted">{{ p.student_name }} · {{ p.reason }}</p>
+<dl class="fac-facts"><div><dt>Planned exit</dt><dd>{{ p.planned_exit.strftime('%d %b %Y, %I:%M %p') }}</dd></div><div><dt>Expected return</dt><dd>{{ p.expected_return.strftime('%d %b %Y, %I:%M %p') }}</dd></div>{% if p.actual_exit %}<div><dt>Actual exit</dt><dd>{{ p.actual_exit.strftime('%d %b, %I:%M %p') }}</dd></div>{% endif %}{% if p.actual_return %}<div><dt>Actual return</dt><dd>{{ p.actual_return.strftime('%d %b, %I:%M %p') }}{% if p.returned_late %} (late){% endif %}</dd></div>{% endif %}</dl>
+{% if p.remarks %}<p class="fac-muted">Remarks: {{ p.remarks }}</p>{% endif %}
+{% endmacro %}
+{% macro action(p, action, text, csrf, style='') %}
+<form method="post" action="{{ url_for('permissions.act', permission_id=p.id, action=action) }}"><input type="hidden" name="night_csrf" value="{{ csrf }}"><button class="fac-button {{ style }}" type="submit">{{ text }}</button></form>
+{% endmacro %}

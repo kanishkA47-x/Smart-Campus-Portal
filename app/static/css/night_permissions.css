@@ -1,0 +1,17 @@
+/* Extends the existing shared campus module, without affecting other modules. */
+.night-grid { display:grid; grid-template-columns:minmax(0,2.1fr) minmax(235px,1fr); gap:14px; align-items:start; }
+.night-form { display:grid; gap:16px; }
+.night-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.night-full { grid-column:1/-1; }
+.night-list { display:grid; gap:12px; }
+.night-request { display:grid; grid-template-columns:minmax(0,1fr) minmax(190px,250px); gap:18px; }
+.night-controls { display:grid; align-content:start; gap:10px; }
+.night-code { padding:12px; border:1px solid #a9c4b0; border-radius:8px; background:#eef6ee; }
+.night-code strong { display:block; letter-spacing:.2em; font-size:1.65rem; color:#244e3e; }
+.night-pending { background:#fff1d6; color:#67420d; }
+.night-approved,.night-returned { background:#e4f1e4; color:#204d36; }
+.night-out { background:#e2edf9; color:#244a78; }
+.night-rejected { background:#fbe9e4; color:#78352c; }
+.night-stats { grid-template-columns:repeat(3,minmax(0,1fr))!important; }
+@media(max-width:760px){.night-grid,.night-request{grid-template-columns:1fr}}
+@media(max-width:550px){.night-fields{grid-template-columns:1fr}.night-stats{grid-template-columns:1fr!important}}

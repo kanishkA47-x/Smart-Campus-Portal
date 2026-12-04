@@ -9,7 +9,7 @@
     <h1>Create Account</h1>
 
     <p class="subtitle">
-        Register for your Smart Campus account.
+        {{ "Create your Thapar campus account. Student access is automatic." if config.SINGLE_CAMPUS else "Register for your Smart Campus account." }}
     </p>
 
     <form method="POST" action="{{ url_for('auth.register') }}">

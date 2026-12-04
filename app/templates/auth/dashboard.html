@@ -30,9 +30,9 @@
         <h1>Hello, {{ user.name }}!</h1>
         <p>
             Welcome to {{ organization.name }}'s Smart Campus Portal.
-            Manage campus facilities and access your organisation's services.
+            Manage campus facilities and access your campus services.
         </p>
-        <span class="organization-code">{{ organization.code }}</span>
+        <span class="organization-code">{{ "THAPAR" if config.SINGLE_CAMPUS else organization.code }}</span>
     </section>
 
     <section class="dashboard-section">
@@ -41,7 +41,7 @@
         <div class="dashboard-grid">
 
             <div class="dashboard-info-card">
-                <h3>Organisation</h3>
+                <h3>{{ "Campus" if config.SINGLE_CAMPUS else "Organisation" }}</h3>
                 <p>{{ organization.name }}</p>
             </div>
 
@@ -96,6 +96,7 @@
             <div class="service-card">
                 <div class="service-icon">🌙</div>
                 <h3>Night Permissions</h3>
+<<<<<<< HEAD
                 <p>Apply for hostel night permissions, review requests and verify student exits and returns.</p>
                 <span class="service-status status-active">Available</span>
                 <a href="{{ url_for('permissions.index') }}" class="service-link">
@@ -121,6 +122,16 @@
                 <a href="{{ url_for('facilities.equipment') }}" class="service-link">
                     Open Equipment Inventory →
                 </a>
+=======
+                <p>Submit and review hostel night permission requests.</p>
+                {% if 'night_permissions' in (modules|map(attribute='module_key')|list) %}
+                <span class="service-status status-active">Available</span>
+                <a class="service-link" href="{{ url_for('permissions.index') }}">Open Night Permissions →</a>
+                {% else %}
+                <span class="service-status status-development">Not enabled</span>
+                <p>Ask your organisation administrator to enable this module.</p>
+                {% endif %}
+>>>>>>> 534fece1203aa6bf36b599f7bfae709bdc6f5078
             </div>
 
         </div>
@@ -131,6 +142,7 @@
         <h2>Administration</h2>
         <div class="dashboard-grid">
 
+<<<<<<< HEAD
             <div class="service-card">
                 <div class="service-icon">📊</div>
                 <h3>Smart Campus Analytics</h3>
@@ -148,6 +160,16 @@
         </div>
     </section>
     {% endif %}
+=======
+        {% if not config.SINGLE_CAMPUS %}
+        <form action="{{ url_for('auth.select_organization') }}" method="GET">
+            <button class="secondary-button" type="submit">
+                Switch Organisation
+            </button>
+        </form>
+        {% endif %}
+    </div>
+>>>>>>> 534fece1203aa6bf36b599f7bfae709bdc6f5078
 
 </div>
 
