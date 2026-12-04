@@ -9,6 +9,38 @@
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/auth.css') }}">
 
+    <style>
+        .nav-links {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .nav-links > a {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 10px 13px;
+            border-radius: 9px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: background 0.2s ease;
+        }
+
+        .nav-links > a:hover {
+            background: rgba(128, 128, 128, 0.15);
+        }
+
+        .nav-icon {
+            font-size: 17px;
+        }
+
+        .nav-links form {
+            margin: 0;
+        }
+    </style>
+
     {% block extra_head %}{% endblock %}
 </head>
 
@@ -21,14 +53,37 @@
 
     {% if session.get('user_id') %}
     <nav class="nav-links">
-        <a href="{{ url_for('auth.dashboard') }}">Dashboard</a>
-        <a href="{{ url_for('facilities.rooms') }}">Facilities</a>
-        <a href="{{ url_for('facilities.equipment') }}">Equipment</a>
-        <a href="{{ url_for('facilities.maintenance') }}">Maintenance</a>
+
+        <a href="{{ url_for('auth.dashboard') }}">
+            <span class="nav-icon">🏠</span> Dashboard
+        </a>
+
+        <a href="{{ url_for('facilities.rooms') }}">
+            <span class="nav-icon">🏢</span> Facilities
+        </a>
+
+        <a href="{{ url_for('facilities.equipment') }}">
+            <span class="nav-icon">💻</span> Equipment
+        </a>
+
+        <a href="{{ url_for('facilities.maintenance') }}">
+            <span class="nav-icon">🔧</span> Maintenance
+        </a>
+
+        <a href="{{ url_for('permissions.index') }}">
+            <span class="nav-icon">🌙</span> Night Permissions
+        </a>
+
+        <a href="{{ url_for('auth.account_security') }}">
+            <span class="nav-icon">🔐</span> Account
+        </a>
 
         <form action="{{ url_for('auth.logout') }}" method="POST">
-            <button class="logout-button" type="submit">Logout</button>
+            <button class="logout-button" type="submit">
+                Logout
+            </button>
         </form>
+
     </nav>
     {% endif %}
 </header>

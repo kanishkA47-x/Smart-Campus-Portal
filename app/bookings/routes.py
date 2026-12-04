@@ -1,352 +1,307 @@
+"""Room booking routes for the main portal."""
 
+import hashlib
+import json
 from datetime import date, datetime, time
+from secrets import compare_digest, token_urlsafe
 
-from flask import (
-    render_template, request, redirect, url_for,
-    session, flash, abort
-)
+from flask import abort, current_app, flash, g, redirect, render_template, request, session, url_for
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
-from app.models import (
-    db, Booking, Room, Membership, OrganizationModule
-)
 from app.auth.routes import login_required
 from app.bookings import bookings_bp
-
+from app.bookings.availability import bookable_rooms, campus_now, find_alternatives, has_conflict
+from app.models import Booking, Membership, OrganizationModule, Room, db
 
 MANAGER_ROLES = ("authority", "org_admin")
 REQUESTER_ROLES = ("student", "society_rep")
+SLOT_FIELDS = ("room_id", "booking_date", "start_time", "end_time")
 
 
-def current_membership():
-    """Return the active user's membership in the selected organisation."""
-    user_id = session.get("user_id")
-    org_id = session.get("organization_id")
-    membership_id = session.get("membership_id")
-
-    if not user_id or not org_id or not membership_id:
-        return None
-
-    membership = Membership.query.filter_by(
-        user_id=user_id,
-        organization_id=org_id,
-        membership_id=membership_id
-    ).first()
-
-    if not membership or not membership.organization.is_active:
-        return None
-
-    return membership
-
-
-def booking_module_enabled(org_id):
-    module = OrganizationModule.query.filter_by(
-        organization_id=org_id,
-        module_key="room_booking",
-        is_enabled=True
-    ).first()
-    return module is not None
-
-
-def has_conflict(org_id, room_id, booking_date, start_time,
-                 end_time, exclude_booking_id=None):
-    """Check overlapping pending or approved bookings."""
-    query = Booking.query.filter(
-        Booking.organization_id == org_id,
-        Booking.room_id == room_id,
-        Booking.booking_date == booking_date,
-        Booking.status.in_(("PENDING", "APPROVED")),
-        Booking.start_time < end_time,
-        Booking.end_time > start_time
-    )
-
-    if exclude_booking_id is not None:
-        query = query.filter(
-            Booking.booking_id != exclude_booking_id
-        )
-
-    return query.first() is not None
-
-
-@bookings_bp.route("/")
+@bookings_bp.before_request
 @login_required
-def index():
-    membership = current_membership()
-
-    if membership is None:
+def load_membership():
+    membership = Membership.query.filter_by(
+        user_id=session.get("user_id"),
+        organization_id=session.get("organization_id"),
+        membership_id=session.get("membership_id"),
+    ).first()
+    if membership is None or not membership.organization.is_active:
         session.pop("organization_id", None)
         session.pop("membership_id", None)
         flash("Please select an active organisation.", "warning")
         return redirect(url_for("auth.select_organization"))
 
-    org_id = membership.organization_id
-
-    if not booking_module_enabled(org_id):
+    if request.endpoint != "bookings.cancel" and not OrganizationModule.query.filter_by(
+        organization_id=membership.organization_id, module_key="room_booking", is_enabled=True,
+    ).first():
         flash("Room Booking is not enabled for this organisation.", "warning")
         return redirect(url_for("auth.dashboard"))
 
-    query = Booking.query.filter_by(organization_id=org_id)
+    if request.method == "POST":
+        key = session.get("booking_csrf", "")
+        sent = request.form.get("booking_csrf", "")
+        if not key or not compare_digest(key.encode(), sent.encode()):
+            abort(400, description="Reload Room Booking before submitting this form.")
 
-    if membership.role not in MANAGER_ROLES:
-        query = query.filter_by(membership_id=membership.membership_id)
+    g.booking_membership = membership
+    g.booking_org_id = membership.organization_id
+    g.booking_membership_id = membership.membership_id
+    g.booking_role = membership.role
 
-    bookings = query.order_by(
-        Booking.booking_date.desc(),
-        Booking.start_time.desc()
-    ).all()
 
-    rooms = Room.query.filter_by(
-        organization_id=org_id,
-        is_active=True,
-        maintenance_status="available"
-    ).order_by(Room.room_name).all()
+@bookings_bp.context_processor
+def booking_context():
+    if "booking_csrf" not in session:
+        session["booking_csrf"] = token_urlsafe(32)
+    return {"booking_csrf": session["booking_csrf"], "booking_revision": booking_revision,
+            "can_edit_booking": can_edit_booking}
 
+
+@bookings_bp.errorhandler(SQLAlchemyError)
+def database_error(error):
+    db.session.rollback()
+    current_app.logger.exception("Could not complete a Room Booking operation")
+    flash("Room Booking could not complete the last operation. Please try again.", "error")
+    return redirect(url_for("auth.dashboard"))
+
+
+def begin_write():
+    # Authorisation already read from the session. Start the write transaction before
+    # reading booking/room state, so two submissions or approvals cannot race in SQLite.
+    db.session.rollback()
+    db.session.execute(text("BEGIN IMMEDIATE"))
+
+
+def find_booking(booking_id):
+    return Booking.query.filter_by(
+        organization_id=g.booking_org_id, booking_id=booking_id,
+    ).first_or_404()
+
+
+def booking_revision(booking):
+    fields = (booking.status, booking.room_id, booking.booking_date, booking.start_time,
+              booking.end_time, booking.attendees, booking.purpose, booking.rejection_reason)
+    return hashlib.sha256(repr(fields).encode()).hexdigest()
+
+
+def can_edit_booking(booking):
+    if datetime.combine(booking.booking_date, booking.start_time) <= campus_now():
+        return False
+    if g.booking_role in MANAGER_ROLES:
+        return booking.status in ("PENDING", "APPROVED")
+    return (booking.status == "PENDING" and booking.membership_id == g.booking_membership_id
+            and g.booking_role in REQUESTER_ROLES)
+
+
+def check_revision(booking):
+    return request.form.get("revision") == booking_revision(booking)
+
+
+def parse_slot(form):
+    try:
+        room_id = int(form.get("room_id", ""))
+        attendees = int(form.get("attendees", ""))
+        day = date.fromisoformat(form.get("booking_date", ""))
+        start = time.fromisoformat(form.get("start_time", ""))
+        end = time.fromisoformat(form.get("end_time", ""))
+    except ValueError:
+        raise ValueError("Choose a room, date, valid time range and attendee count.") from None
+    if not (0 < room_id < 2**63 and attendees > 0) or start.tzinfo or end.tzinfo:
+        raise ValueError("Choose a campus room and a positive attendee count.")
+    if start >= end:
+        raise ValueError("End time must be later than start time on the same day.")
+    if datetime.combine(day, start) <= campus_now():
+        raise ValueError("Choose a start time in the future. Times are in IST.")
+    return room_id, day, start, end, attendees
+
+
+def slot_issue(room_id, day, start, end, attendees, exclude_id=None):
+    room = bookable_rooms(g.booking_org_id).filter_by(room_id=room_id).first()
+    if room is None:
+        return "This room is unavailable. Choose another room."
+    if attendees > room.capacity:
+        return f"{room.room_name} seats up to {room.capacity} people."
+    if has_conflict(g.booking_org_id, room_id, day, start, end, exclude_id):
+        return "A pending or approved request already holds this room during that time."
+    return ""
+
+
+def booking_form(booking):
+    if booking is None:
+        return {}
+    return {
+        "room_id": str(booking.room_id), "booking_date": booking.booking_date.isoformat(),
+        "start_time": booking.start_time.isoformat(), "end_time": booking.end_time.isoformat(),
+        "attendees": str(booking.attendees), "purpose": booking.purpose,
+    }
+
+
+def render_request(form, booking=None, *, error="", notice="", alternatives=None, status=200):
+    rooms = bookable_rooms(g.booking_org_id).order_by(Room.building, Room.room_name).all()
     return render_template(
-        "bookings/list.html",
-        bookings=bookings,
-        rooms=rooms,
-        membership=membership,
-        today=date.today()
+        "bookings/request.html", rooms=rooms, today=campus_now().date(), form=form,
+        booking=booking, error=error, notice=notice, alternatives=alternatives,
+    ), status
+
+
+def proposed_slot():
+    try:
+        choice = json.loads(request.form["use_alternative"])
+    except (ValueError, RecursionError):
+        abort(400)
+    if (not isinstance(choice, dict) or set(choice) != set(SLOT_FIELDS)
+            or any(not isinstance(value, str) for value in choice.values())):
+        abort(400)
+    return choice
+
+
+@bookings_bp.get("/")
+def index():
+    query = Booking.query.filter_by(organization_id=g.booking_org_id)
+    if g.booking_role not in MANAGER_ROLES:
+        query = query.filter_by(membership_id=g.booking_membership_id)
+    bookings = query.order_by(Booking.booking_date.desc(), Booking.start_time.desc()).all()
+    rooms = bookable_rooms(g.booking_org_id).order_by(Room.room_name).all()
+    room_names = dict(
+        db.session.query(Room.room_id, Room.room_name).filter_by(
+            organization_id=g.booking_org_id,
+        ).all()
     )
+    return render_template("bookings/list.html", bookings=bookings, rooms=rooms,
+                           membership=g.booking_membership, room_names=room_names)
 
 
 @bookings_bp.route("/new", methods=["GET", "POST"])
-@login_required
 def create():
-    membership = current_membership()
-
-    if membership is None:
-        flash("Please select an active organisation.", "warning")
-        return redirect(url_for("auth.select_organization"))
-
-    if membership.role not in REQUESTER_ROLES:
+    if g.booking_role not in REQUESTER_ROLES:
         abort(403)
+    return edit_request()
 
-    org_id = membership.organization_id
 
-    if not booking_module_enabled(org_id):
-        flash("Room Booking is not enabled for this organisation.", "warning")
-        return redirect(url_for("auth.dashboard"))
+@bookings_bp.route("/<int:booking_id>/edit", methods=["GET", "POST"])
+def edit(booking_id):
+    return edit_request(booking_id)
 
-    rooms = Room.query.filter_by(
-        organization_id=org_id,
-        is_active=True,
-        maintenance_status="available"
-    ).order_by(Room.room_name).all()
 
-    if request.method == "POST":
-        room_id = request.form.get("room_id", type=int)
-        booking_date_text = request.form.get("booking_date", "").strip()
-        start_text = request.form.get("start_time", "").strip()
-        end_text = request.form.get("end_time", "").strip()
-        purpose = request.form.get("purpose", "").strip()
-        attendees = request.form.get("attendees", type=int)
+def edit_request(booking_id=None):
+    submitted = request.method == "POST"
+    form = request.form.to_dict() if submitted else {}
+    writing = submitted and "check_slot" not in form and "use_alternative" not in form
+    if writing:
+        begin_write()
 
-        if not all([
-            room_id, booking_date_text, start_text,
-            end_text, purpose, attendees
-        ]):
-            flash("Please complete all booking fields.", "error")
-            return render_template(
-                "bookings/request.html", rooms=rooms
-            ), 400
+    booking = find_booking(booking_id) if booking_id is not None else None
+    if booking is not None and not can_edit_booking(booking):
+        abort(403)
+    if not submitted:
+        form = booking_form(booking)
+        if booking is None and "room_id" in request.args:
+            form["room_id"] = request.args["room_id"]
+        return render_request(form, booking)
+    if booking is not None and not check_revision(booking):
+        return render_request(booking_form(booking), booking,
+                              error="This request changed. Review the current details before editing again.",
+                              status=409)
 
-        if len(purpose) > 300 or attendees < 1:
-            flash("Please check the purpose and attendee count.", "error")
-            return render_template(
-                "bookings/request.html", rooms=rooms
-            ), 400
+    if "use_alternative" in form:
+        form.update(proposed_slot())
+        return render_request(form, booking, notice="Alternative selected. Review the draft before saving.")
 
-        try:
-            booking_date = date.fromisoformat(booking_date_text)
-            start_time = time.fromisoformat(start_text)
-            end_time = time.fromisoformat(end_text)
-        except ValueError:
-            flash("Please enter a valid date and time.", "error")
-            return render_template(
-                "bookings/request.html", rooms=rooms
-            ), 400
-
-        if booking_date < date.today():
-            flash("You cannot book a room for a past date.", "error")
-            return render_template(
-                "bookings/request.html", rooms=rooms
-            ), 400
-
-        if start_time >= end_time:
-            flash("End time must be later than start time.", "error")
-            return render_template(
-                "bookings/request.html", rooms=rooms
-            ), 400
-
-        room = Room.query.filter_by(
-            organization_id=org_id,
-            room_id=room_id,
-            is_active=True,
-            maintenance_status="available"
-        ).first()
-
-        if room is None:
-            flash("That room is unavailable. Please choose another.", "error")
-            return redirect(url_for("bookings.create"))
-
-        if attendees > room.capacity:
-            flash(
-                f"This room can accommodate only {room.capacity} people.",
-                "error"
-            )
-            return render_template(
-                "bookings/request.html", rooms=rooms
-            ), 400
-
-        if has_conflict(
-            org_id, room_id, booking_date, start_time, end_time
-        ):
-            flash(
-                "This room already has a pending or approved booking "
-                "during that time. Please choose another slot.",
-                "error"
-            )
-            return render_template(
-                "bookings/request.html", rooms=rooms
-            ), 409
-
-        booking = Booking(
-            organization_id=org_id,
-            room_id=room_id,
-            membership_id=membership.membership_id,
-            booking_date=booking_date,
-            start_time=start_time,
-            end_time=end_time,
-            purpose=purpose,
-            attendees=attendees,
-            status="PENDING"
-        )
-
-        try:
-            db.session.add(booking)
-            db.session.commit()
-            flash("Room booking request submitted successfully.", "success")
-            return redirect(url_for("bookings.index"))
-        except Exception:
+    try:
+        slot = parse_slot(form)
+        purpose = form.get("purpose", "").strip()
+        if writing and not 1 <= len(purpose) <= 300:
+            raise ValueError("Enter a purpose or special requirements within 300 characters.")
+    except ValueError as err:
+        if writing:
             db.session.rollback()
-            flash("Unable to submit the booking. Please try again.", "error")
+        return render_request(form, booking, error=str(err), status=400)
 
-    return render_template("bookings/request.html", rooms=rooms)
+    problem = slot_issue(*slot, exclude_id=booking_id)
+    if problem:
+        if writing:
+            db.session.rollback()
+        alternatives = find_alternatives(g.booking_org_id, *slot, exclude_booking_id=booking_id)
+        return render_request(form, booking, error=problem, alternatives=alternatives, status=409)
+    if not writing:
+        return render_request(form, booking, notice="This room is available for the selected slot.")
+
+    room_id, day, start, end, attendees = slot
+    if booking is None:
+        booking = Booking(organization_id=g.booking_org_id, membership_id=g.booking_membership_id,
+                          status="PENDING")
+        db.session.add(booking)
+        message = "Room booking request submitted successfully."
+    else:
+        message = "Booking request updated."
+    booking.room_id, booking.booking_date = room_id, day
+    booking.start_time, booking.end_time = start, end
+    booking.purpose, booking.attendees = purpose, attendees
+    db.session.commit()
+    flash(message, "success")
+    return redirect(url_for("bookings.index"), code=303)
 
 
-@bookings_bp.route("/<int:booking_id>/decision", methods=["POST"])
-@login_required
+@bookings_bp.post("/<int:booking_id>/decision")
 def decision(booking_id):
-    membership = current_membership()
-
-    if membership is None:
+    if g.booking_role not in MANAGER_ROLES:
         abort(403)
-
-    if membership.role not in MANAGER_ROLES:
-        abort(403)
-
-    org_id = membership.organization_id
-
-    if not booking_module_enabled(org_id):
-        abort(403)
-
-    booking = Booking.query.filter_by(
-        booking_id=booking_id,
-        organization_id=org_id
-    ).first_or_404()
-
-    if booking.status != "PENDING":
-        flash("Only pending bookings can be reviewed.", "warning")
-        return redirect(url_for("bookings.index"))
-
     action = request.form.get("action", "").upper()
     reason = request.form.get("rejection_reason", "").strip()
+    if action not in ("APPROVE", "REJECT"):
+        abort(400)
+    if action == "REJECT" and not 1 <= len(reason) <= 300:
+        flash("Enter a rejection reason of up to 300 characters.", "error")
+        return redirect(url_for("bookings.index"), code=303)
 
+    begin_write()
+    booking = find_booking(booking_id)
+    if booking.status != "PENDING" or not check_revision(booking):
+        db.session.rollback()
+        flash("This booking has changed. Review the current request first.", "warning")
+        return redirect(url_for("bookings.index"), code=303)
     if action == "APPROVE":
-        room = Room.query.filter_by(
-            room_id=booking.room_id,
-            organization_id=org_id,
-            is_active=True,
-            maintenance_status="available"
-        ).first()
-
-        if room is None:
-            flash("This room is no longer available.", "error")
-            return redirect(url_for("bookings.index"))
-
-        if has_conflict(
-            org_id,
-            booking.room_id,
-            booking.booking_date,
-            booking.start_time,
-            booking.end_time,
-            exclude_booking_id=booking.booking_id
-        ):
-            flash(
-                "Another booking conflicts with this request. "
-                "It cannot be approved.",
-                "error"
+        form = booking_form(booking)
+        try:
+            slot = parse_slot(form)
+        except ValueError as err:
+            db.session.rollback()
+            flash(str(err), "error")
+            return redirect(url_for("bookings.index"), code=303)
+        problem = slot_issue(*slot, exclude_id=booking_id)
+        if problem:
+            db.session.rollback()
+            return render_request(
+                form, booking, error=problem,
+                alternatives=find_alternatives(g.booking_org_id, *slot, exclude_booking_id=booking_id),
+                status=409,
             )
-            return redirect(url_for("bookings.index"))
-
-        booking.status = "APPROVED"
-        booking.rejection_reason = None
+        booking.status, booking.rejection_reason = "APPROVED", None
         message = "Booking approved successfully."
-
-    elif action == "REJECT":
-        if not reason:
-            flash("Please provide a reason for rejection.", "error")
-            return redirect(url_for("bookings.index"))
-
-        if len(reason) > 300:
-            flash("The rejection reason is too long.", "error")
-            return redirect(url_for("bookings.index"))
-
-        booking.status = "REJECTED"
-        booking.rejection_reason = reason
+    else:
+        booking.status, booking.rejection_reason = "REJECTED", reason
         message = "Booking rejected."
 
-    else:
-        abort(400)
-
-    booking.reviewed_by_membership_id = membership.membership_id
-
-    try:
-        db.session.commit()
-        flash(message, "success")
-    except Exception:
-        db.session.rollback()
-        flash("Unable to update the booking.", "error")
-
-    return redirect(url_for("bookings.index"))
+    booking.reviewed_by_membership_id = g.booking_membership_id
+    db.session.commit()
+    flash(message, "success")
+    return redirect(url_for("bookings.index"), code=303)
 
 
-@bookings_bp.route("/<int:booking_id>/cancel", methods=["POST"])
-@login_required
+@bookings_bp.post("/<int:booking_id>/cancel")
 def cancel(booking_id):
-    membership = current_membership()
-
-    if membership is None:
+    begin_write()
+    booking = find_booking(booking_id)
+    if (booking.membership_id != g.booking_membership_id
+            or booking.status not in ("PENDING", "APPROVED")):
         abort(403)
-
-    booking = Booking.query.filter_by(
-        booking_id=booking_id,
-        organization_id=membership.organization_id
-    ).first_or_404()
-
-    if (
-        booking.membership_id != membership.membership_id
-        or booking.status not in ("PENDING", "APPROVED")
-    ):
-        abort(403)
-
-    booking.status = "CANCELLED"
-
-    try:
-        db.session.commit()
-        flash("Booking cancelled successfully.", "success")
-    except Exception:
+    if not check_revision(booking):
         db.session.rollback()
-        flash("Unable to cancel the booking.", "error")
-
-    return redirect(url_for("bookings.index"))
+        flash("This booking has changed. Review the current request first.", "warning")
+        return redirect(url_for("bookings.index"), code=303)
+    booking.status = "CANCELLED"
+    db.session.commit()
+    flash("Booking cancelled successfully.", "success")
+    return redirect(url_for("bookings.index"), code=303)

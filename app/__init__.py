@@ -43,9 +43,11 @@ def create_app(test_config=None):
 
     # Authentication
     from app.auth import auth_bp
-    from app.auth import routes as auth_routes
+    from app.auth import recovery, routes as auth_routes
+    from app.auth.commands import reset_password
 
     app.register_blueprint(auth_bp)
+    app.cli.add_command(reset_password)
 
     # Organisation management
     from app.organizations import organizations_bp
@@ -55,19 +57,17 @@ def create_app(test_config=None):
 
     # Room booking
     from app.bookings import bookings_bp
-
     app.register_blueprint(bookings_bp)
 
     # Item booking
     from app.item_bookings import item_bookings_bp
-
     app.register_blueprint(item_bookings_bp)
 
     # Night permissions
     from app.permissions import permissions_bp
-
     app.register_blueprint(permissions_bp)
 
+    # Google client ID template context
     @app.context_processor
     def inject_google_client_id():
         return {
@@ -148,7 +148,7 @@ def create_app(test_config=None):
         )
     )
 
-    # Create missing database tables without deleting existing records.
+    # Create missing tables without deleting existing records.
     with app.app_context():
         db.create_all()
 

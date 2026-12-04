@@ -1,5 +1,7 @@
 
 from functools import wraps
+from hashlib import sha256
+from secrets import compare_digest
 
 from flask import (
     render_template,
@@ -21,6 +23,23 @@ from app.models import (
     Organization,
     OrganizationModule
 )
+
+
+def password_stamp(user):
+    return sha256(user.password_hash.encode("utf-8")).hexdigest()
+
+
+@auth_bp.before_app_request
+def check_password_stamp():
+    user_id = session.get("user_id")
+    if not user_id or (request.endpoint or "").endswith("static"):
+        return None
+    user = db.session.get(User, user_id)
+    if user is None or not compare_digest(session.get("password_stamp", ""), password_stamp(user)):
+        session.clear()
+        flash("Please sign in again to continue.", "warning")
+        return redirect(url_for("auth.login"))
+    return None
 
 
 # =====================================================
@@ -141,6 +160,7 @@ def login():
 
         session.clear()
         session["user_id"] = user.user_id
+        session["password_stamp"] = password_stamp(user)
 
         memberships = (
             Membership.query
