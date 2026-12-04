@@ -18,7 +18,7 @@ class BookingIntegrationTest(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         path = Path(temp.name) / "test-portal.sqlite3"
         self.app = create_app({
-            "TESTING": True, "SECRET_KEY": "test-session-key",
+            "TESTING": True, "SINGLE_CAMPUS": False, "SECRET_KEY": "test-session-key",
             "SQLALCHEMY_DATABASE_URI": f"sqlite:///{path}",
         })
         with self.app.app_context():

@@ -10,7 +10,7 @@
     <h1>Welcome Back!</h1>
 
     <p class="subtitle">
-        Login to access your Smart Campus Portal.
+        {{ "Sign in to access Thapar’s Smart Campus Portal." if config.SINGLE_CAMPUS else "Login to access your Smart Campus Portal." }}
     </p>
 
     <form method="POST" action="{{ url_for('auth.login') }}">

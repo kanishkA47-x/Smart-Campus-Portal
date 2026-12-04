@@ -4,6 +4,7 @@ from hashlib import sha256
 from secrets import compare_digest
 
 from flask import (
+    current_app,
     render_template,
     request,
     redirect,
@@ -15,6 +16,7 @@ from flask import (
 from sqlalchemy.exc import IntegrityError
 
 from . import auth_bp
+from app.campus import activate_campus, ensure_campus_membership
 
 from app.models import (
     db,
@@ -39,6 +41,8 @@ def check_password_stamp():
         session.clear()
         flash("Please sign in again to continue.", "warning")
         return redirect(url_for("auth.login"))
+    if current_app.config["SINGLE_CAMPUS"]:
+        activate_campus(user_id)
     return None
 
 
@@ -110,10 +114,15 @@ def register():
             user.set_password(password)
 
             db.session.add(user)
+            if current_app.config["SINGLE_CAMPUS"]:
+                db.session.flush()
+                ensure_campus_membership(user.user_id, commit=False)
             db.session.commit()
 
             flash(
-                "Account created successfully! Ask your organisation administrator to add you to their organisation before accessing its services.",
+                ("Account created successfully! Sign in to access the Thapar campus."
+                 if current_app.config["SINGLE_CAMPUS"] else
+                 "Account created successfully! Ask your organisation administrator to add you to their organisation before accessing its services."),
                 "success"
             )
 
@@ -162,6 +171,10 @@ def login():
         session["user_id"] = user.user_id
         session["password_stamp"] = password_stamp(user)
 
+        if current_app.config["SINGLE_CAMPUS"]:
+            activate_campus(user.user_id)
+            return redirect(url_for("auth.dashboard"))
+
         memberships = (
             Membership.query
             .join(
@@ -206,6 +219,8 @@ def login():
 @auth_bp.route("/select-organization", methods=["GET", "POST"])
 @login_required
 def select_organization():
+    if current_app.config["SINGLE_CAMPUS"]:
+        return redirect(url_for("auth.dashboard"))
 
     user_id = session["user_id"]
 

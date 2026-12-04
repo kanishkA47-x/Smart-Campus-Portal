@@ -10,7 +10,7 @@ from app.models import db, User, Organization, Membership
 # ==========================================
 
 app = create_app({
-    "TESTING": True,
+    "TESTING": True, "SINGLE_CAMPUS": False,
     "SECRET_KEY": "test-secret-key",
     "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:"
 })

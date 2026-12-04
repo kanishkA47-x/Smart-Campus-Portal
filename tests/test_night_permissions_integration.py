@@ -12,7 +12,7 @@ class NightPermissionsIntegration(unittest.TestCase):
         self.temp = TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.clock = datetime(2026, 12, 4, 20, 0)
-        self.app = create_app({'TESTING': True, 'SECRET_KEY': 'test',
+        self.app = create_app({'TESTING': True, 'SINGLE_CAMPUS': False, 'SECRET_KEY': 'test',
             'SQLALCHEMY_DATABASE_URI': 'sqlite:///:memory:', 'NIGHT_PERMISSIONS_DIR': self.temp.name,
             'NIGHT_PERMISSIONS_CLOCK': lambda: self.clock})
         self.client = self.app.test_client()
@@ -32,8 +32,12 @@ class NightPermissionsIntegration(unittest.TestCase):
 
     def login(self, role, org=1):
         uid, oid, mid = self.identities[(org,role)]
+        from app.auth.routes import password_stamp
+        with self.app.app_context():
+            stamp = password_stamp(db.session.get(User, uid))
         with self.client.session_transaction() as s:
-            s.clear(); s.update(user_id=uid, organization_id=oid, membership_id=mid, night_csrf='test-token')
+            s.clear(); s.update(user_id=uid, organization_id=oid, membership_id=mid,
+                                night_csrf='test-token', password_stamp=stamp)
 
     def post(self, path, **form):
         return self.client.post('/night-permissions/'+path, data={'night_csrf':'test-token', **form}, follow_redirects=True)

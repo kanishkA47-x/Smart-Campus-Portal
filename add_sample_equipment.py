@@ -1,12 +1,11 @@
 
 from run import app
-from app.models import db, FacilityEquipment, Organization
+from app.models import db, FacilityEquipment
+from app.campus import campus_organization
 
 with app.app_context():
 
-    organization = Organization.query.filter_by(
-        code="THAPAR"
-    ).first()
+    organization = campus_organization()
 
     if organization is None:
         print("ERROR: THAPAR organisation not found.")

@@ -36,7 +36,7 @@ class LocalPasswordResetTest(unittest.TestCase):
         self.assertEqual(session.get("/auth/dashboard").location, "/auth/login")
         self.assertEqual(self.login(session, OLD).status_code, 401)
         self.assertEqual(self.login(session, NEW).status_code, 302)
-        self.assertEqual(session.get("/auth/select-organization").status_code, 200)
+        self.assertEqual(session.get("/auth/select-organization").location, "/auth/dashboard")
 
     def test_invalid_terminal_request_and_unverified_browser_reset(self):
         runner = self.app.test_cli_runner()

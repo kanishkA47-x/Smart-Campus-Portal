@@ -9,7 +9,7 @@ from uuid import uuid4
 # ==========================================
 
 app = create_app({
-    "TESTING": True,
+    "TESTING": True, "SINGLE_CAMPUS": False,
     "SECRET_KEY": "test-secret-key",
     "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:"
 })
@@ -64,7 +64,10 @@ print("\nTEST 2: ADMIN SESSION")
 # Actual login functionality will be connected later.
 
 with client.session_transaction() as session:
-    session["user_id"] = admin_id
+    from app.auth.routes import password_stamp
+    with app.app_context():
+        session["user_id"] = admin_id
+        session["password_stamp"] = password_stamp(db.session.get(User, admin_id))
 
 print("Organisation administrator session created!")
 

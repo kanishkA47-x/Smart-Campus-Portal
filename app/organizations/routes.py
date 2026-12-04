@@ -1,7 +1,7 @@
 
 import re
 
-from flask import request, jsonify, session, render_template
+from flask import request, jsonify, session, render_template, current_app
 from sqlalchemy.exc import IntegrityError
 
 from . import organizations_bp
@@ -70,6 +70,10 @@ def require_membership(organization_id, admin_only=False):
             401
         )
 
+    if (current_app.config["SINGLE_CAMPUS"] and
+            organization_id != current_app.config["CAMPUS_ORGANIZATION_ID"]):
+        return None, (jsonify({"error": "Campus not found."}), 404)
+
     organization = db.session.get(Organization, organization_id)
 
     if organization is None:
@@ -110,6 +114,8 @@ def require_membership(organization_id, admin_only=False):
 
 @organizations_bp.route("/register", methods=["POST"])
 def register_organization():
+    if current_app.config["SINGLE_CAMPUS"]:
+        return jsonify({"error": "This portal is dedicated to Thapar. Register a user account instead."}), 403
 
     data = get_request_data()
 
@@ -479,6 +485,9 @@ def update_organization_module(
 
     if error:
         return error
+
+    if current_app.config["SINGLE_CAMPUS"]:
+        return jsonify({"error": "Campus services are enabled by default and cannot be changed here."}), 403
 
     if module_key not in ALLOWED_MODULES:
         return jsonify({

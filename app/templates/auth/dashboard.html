@@ -11,9 +11,9 @@
         <h1>Hello, {{ user.name }}!</h1>
         <p>
             Welcome to {{ organization.name }}'s Smart Campus Portal.
-            Manage campus facilities and access your organisation's services.
+            Manage campus facilities and access your campus services.
         </p>
-        <span class="organization-code">{{ organization.code }}</span>
+        <span class="organization-code">{{ "THAPAR" if config.SINGLE_CAMPUS else organization.code }}</span>
     </section>
 
     <section class="dashboard-section">
@@ -21,7 +21,7 @@
 
         <div class="dashboard-grid">
             <div class="dashboard-info-card">
-                <h3>Organisation</h3>
+                <h3>{{ "Campus" if config.SINGLE_CAMPUS else "Organisation" }}</h3>
                 <p>{{ organization.name }}</p>
             </div>
 
@@ -111,11 +111,13 @@
     <div class="dashboard-actions">
         <p class="subtitle">Logged in as {{ user.email }}</p>
 
+        {% if not config.SINGLE_CAMPUS %}
         <form action="{{ url_for('auth.select_organization') }}" method="GET">
             <button class="secondary-button" type="submit">
                 Switch Organisation
             </button>
         </form>
+        {% endif %}
     </div>
 
 </div>

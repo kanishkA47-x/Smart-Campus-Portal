@@ -30,7 +30,12 @@ def create_app(test_config=None):
     if test_config is not None:
         app.config.update(test_config)
 
+    app.config.setdefault("SINGLE_CAMPUS", True)
+    app.config.setdefault("THAPAR_ORGANIZATION_CODE", os.environ.get("THAPAR_ORGANIZATION_CODE"))
     db.init_app(app)
+
+    from app.campus import initialize_campus, set_campus_role
+    app.cli.add_command(set_campus_role)
 
     # Authentication
     from app.auth import auth_bp
@@ -128,6 +133,8 @@ def create_app(test_config=None):
     # Create missing database tables without deleting existing records.
     with app.app_context():
         db.create_all()
+        if app.config["SINGLE_CAMPUS"]:
+            initialize_campus()
 
     @app.route("/")
     def home():
