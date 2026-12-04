@@ -1,50 +1,55 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>{% block title %}Smart Campus Portal{% endblock %}</title>
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/auth.css') }}">
+
     {% block extra_head %}{% endblock %}
 </head>
 
 <body>
 
-    <header class="navbar">
-        <a class="brand" href="{{ url_for('home') }}">
-            Smart Campus Portal
-        </a>
+<header class="navbar">
+    <a class="brand" href="{{ url_for('home') }}">
+        Smart Campus Portal
+    </a>
 
-        {% if session.get('user_id') %}
+    {% if session.get('user_id') %}
+    <nav class="nav-links">
+        <a href="{{ url_for('auth.dashboard') }}">Dashboard</a>
         <a href="{{ url_for('facilities.rooms') }}">Facilities</a>
+        <a href="{{ url_for('facilities.equipment') }}">Equipment</a>
+        <a href="{{ url_for('facilities.maintenance') }}">Maintenance</a>
+
         <form action="{{ url_for('auth.logout') }}" method="POST">
-            <button class="logout-button" type="submit">
-                Logout
-            </button>
+            <button class="logout-button" type="submit">Logout</button>
         </form>
-        {% endif %}
-    </header>
+    </nav>
+    {% endif %}
+</header>
 
-    <main class="main-container">
+<main class="main-container">
 
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% for category, message in messages %}
-                <div class="message {{ category }}">
-                    {{ message }}
-                </div>
-            {% endfor %}
-        {% endwith %}
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="message {{ category }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endwith %}
 
-        {% block content %}{% endblock %}
+    {% block content %}{% endblock %}
 
-    </main>
+</main>
 
-    <footer>
-        Smart Campus Resource and Society Management Portal
-    </footer>
+<footer>
+    Smart Campus Resource and Society Management Portal
+</footer>
 
 </body>
 </html>

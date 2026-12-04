@@ -1,0 +1,123 @@
+
+{% extends "base.html" %}
+
+{% block title %}Room Booking | Smart Campus Portal{% endblock %}
+
+{% block content %}
+<section class="dashboard-section">
+    <h1>Room Booking</h1>
+    <p>Request campus rooms and manage your booking requests.</p>
+
+    {% if membership.role in ["student", "society_rep"] %}
+    <p style="margin: 20px 0;">
+        <a class="service-link" href="{{ url_for('bookings.create') }}">
+            + Request a Room
+        </a>
+    </p>
+    {% endif %}
+
+    <h2>Available Rooms</h2>
+
+    {% if rooms %}
+    <div class="dashboard-grid">
+        {% for room in rooms %}
+        <div class="dashboard-info-card">
+            <h3>{{ room.room_name }}</h3>
+            <p>{{ room.building }} · Floor {{ room.floor }}</p>
+            <p>Type: {{ room.room_type }}</p>
+            <p>Capacity: {{ room.capacity }} people</p>
+            <p>Features: {{ room.features or "Not specified" }}</p>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p>No available rooms are currently listed.</p>
+    {% endif %}
+</section>
+
+<section class="dashboard-section">
+    <h2>
+        {% if membership.role in ["authority", "org_admin"] %}
+            All Booking Requests
+        {% else %}
+            My Booking Requests
+        {% endif %}
+    </h2>
+
+    {% if bookings %}
+    <div style="overflow-x:auto;">
+        <table style="width:100%; border-collapse:collapse;">
+            <thead>
+                <tr>
+                    <th style="padding:12px; text-align:left;">Room</th>
+                    <th style="padding:12px; text-align:left;">Date</th>
+                    <th style="padding:12px; text-align:left;">Time</th>
+                    <th style="padding:12px; text-align:left;">Purpose</th>
+                    <th style="padding:12px; text-align:left;">People</th>
+                    <th style="padding:12px; text-align:left;">Status</th>
+                    <th style="padding:12px; text-align:left;">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for booking in bookings %}
+                <tr>
+                    <td style="padding:12px;">
+                        {% for room in rooms %}
+                            {% if room.room_id == booking.room_id %}
+                                {{ room.room_name }}
+                            {% endif %}
+                        {% endfor %}
+                        {% if not rooms %}
+                            Room #{{ booking.room_id }}
+                        {% endif %}
+                    </td>
+                    <td style="padding:12px;">{{ booking.booking_date }}</td>
+                    <td style="padding:12px;">
+                        {{ booking.start_time.strftime("%H:%M") }}
+                        – {{ booking.end_time.strftime("%H:%M") }}
+                    </td>
+                    <td style="padding:12px;">{{ booking.purpose }}</td>
+                    <td style="padding:12px;">{{ booking.attendees }}</td>
+                    <td style="padding:12px;">
+                        <strong>{{ booking.status }}</strong>
+                        {% if booking.rejection_reason %}
+                        <p>{{ booking.rejection_reason }}</p>
+                        {% endif %}
+                    </td>
+                    <td style="padding:12px;">
+                        {% if membership.role in ["authority", "org_admin"]
+                              and booking.status == "PENDING" %}
+                        <form method="POST"
+                              action="{{ url_for('bookings.decision',
+                                                 booking_id=booking.booking_id) }}">
+                            <button type="submit" name="action" value="APPROVE">
+                                Approve
+                            </button>
+                            <br><br>
+                            <input type="text" name="rejection_reason"
+                                   placeholder="Reason if rejecting">
+                            <button type="submit" name="action" value="REJECT">
+                                Reject
+                            </button>
+                        </form>
+                        {% elif booking.membership_id == membership.membership_id
+                              and booking.status in ["PENDING", "APPROVED"] %}
+                        <form method="POST"
+                              action="{{ url_for('bookings.cancel',
+                                                 booking_id=booking.booking_id) }}">
+                            <button type="submit">Cancel</button>
+                        </form>
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p>No booking requests found.</p>
+    {% endif %}
+</section>
+{% endblock %}

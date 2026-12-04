@@ -1,3 +1,4 @@
+
 import os
 import sqlite3
 
@@ -18,6 +19,7 @@ def enable_sqlite_foreign_keys(dbapi_connection, connection_record):
 
 def create_app(test_config=None):
     app = Flask(__name__)
+
     app.config["SECRET_KEY"] = os.environ.get(
         "SECRET_KEY", "development-key-change-before-deployment"
     )
@@ -30,22 +32,30 @@ def create_app(test_config=None):
 
     db.init_app(app)
 
-    # Existing authentication and organization systems remain unchanged.
+    # Authentication
     from app.auth import auth_bp
     from app.auth import routes as auth_routes
     app.register_blueprint(auth_bp)
 
+    # Organisation management
     from app.organizations import organizations_bp
     from app.organizations import routes as organization_routes
     app.register_blueprint(organizations_bp)
+
+    # Room booking
+    from app.bookings import bookings_bp
+    app.register_blueprint(bookings_bp)
 
     @app.context_processor
     def inject_google_client_id():
         return {"google_client_id": app.config.get("GOOGLE_CLIENT_ID")}
 
     from app.models import User, Membership
+
+    # Facilities
     from app.facilities.repository import (
-        SQLAlchemyFacilityRepository, SQLAlchemyReservationSource
+        SQLAlchemyFacilityRepository,
+        SQLAlchemyReservationSource
     )
     from app.facilities.facility_management import FacilityService
     from app.facilities.facility_blueprint import create_facilities_blueprint
@@ -54,25 +64,31 @@ def create_app(test_config=None):
         user_id = session.get("user_id")
         org_id = session.get("organization_id")
         membership_id = session.get("membership_id")
+
         if not user_id or not org_id or not membership_id:
             return None
 
         membership = Membership.query.filter_by(
-            membership_id=membership_id, user_id=user_id,
+            membership_id=membership_id,
+            user_id=user_id,
             organization_id=org_id,
         ).first()
+
         if membership is None or not membership.organization.is_active:
             return None
+
         return User.query.filter_by(user_id=user_id).first()
 
     def can_manage_facilities(user):
         if user is None:
             return False
+
         membership = Membership.query.filter_by(
             user_id=user.user_id,
             organization_id=session.get("organization_id"),
             membership_id=session.get("membership_id"),
         ).first()
+
         return bool(
             membership
             and membership.role in ("authority", "org_admin")
@@ -93,7 +109,7 @@ def create_app(test_config=None):
         logout_url="/auth/logout",
     ))
 
-    # Creates new tables but does not alter or delete existing database tables.
+    # Creates missing tables without deleting existing records.
     with app.app_context():
         db.create_all()
 

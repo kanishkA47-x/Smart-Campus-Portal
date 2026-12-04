@@ -1,3 +1,4 @@
+
 {% extends "base.html" %}
 
 {% block title %}Dashboard | Smart Campus Portal{% endblock %}
@@ -6,81 +7,107 @@
 
 <div class="dashboard">
 
-    <h1>Hello, {{ user.name }}!</h1>
-
-    <p class="subtitle">
-        Welcome to your organisation dashboard.
-    </p>
-
-    <div class="info-card">
-
-        <h2>{{ organization.name }}</h2>
-
+    <section class="dashboard-welcome">
+        <h1>Hello, {{ user.name }}!</h1>
         <p>
-            <strong>Organisation Code:</strong>
-            {{ organization.code }}
+            Welcome to {{ organization.name }}'s Smart Campus Portal.
+            Manage campus facilities and access your organisation's services.
         </p>
+        <span class="organization-code">{{ organization.code }}</span>
+    </section>
 
-        <p>
-            <strong>Your Role:</strong>
-            {{ membership.role.replace('_', ' ').title() }}
-        </p>
+    <section class="dashboard-section">
+        <h2>Account Overview</h2>
 
-        <p>
-            <strong>Account Email:</strong>
-            {{ user.email }}
-        </p>
-
-    </div>
-
-    <h2>Available Services</h2>
-
-    <div class="service-grid">
-
-        {% for module in modules %}
-
-            <div class="service-card">
-
-                {% if module.module_key == "room_booking" %}
-
-                    <h3>Room Booking</h3>
-
-                    <p>
-                        Manage and reserve campus rooms.
-                    </p>
-
-                {% elif module.module_key == "night_permissions" %}
-
-                    <h3>Night Permissions</h3>
-
-                    <p>
-                        Manage hostel night permission requests.
-                    </p>
-
-                {% endif %}
-
-                <span class="status-active">Enabled</span>
-
+        <div class="dashboard-grid">
+            <div class="dashboard-info-card">
+                <h3>Organisation</h3>
+                <p>{{ organization.name }}</p>
             </div>
 
-        {% endfor %}
+            <div class="dashboard-info-card">
+                <h3>Your Role</h3>
+                <p>{{ membership.role.replace('_', ' ').title() }}</p>
+            </div>
 
-        {% if not modules %}
+            <div class="dashboard-info-card">
+                <h3>Account Email</h3>
+                <p>{{ user.email }}</p>
+            </div>
+        </div>
+    </section>
 
-            <p>No services are currently enabled.</p>
+    <section class="dashboard-section">
+        <h2>Campus Services</h2>
 
-        {% endif %}
+        <div class="dashboard-grid">
 
+            <div class="service-card">
+                <div class="service-icon">🏢</div>
+                <h3>Facilities</h3>
+                <p>Explore campus rooms, buildings and available facilities.</p>
+                <span class="service-status status-active">Available</span>
+                <a class="service-link" href="{{ url_for('facilities.rooms') }}">
+                    Explore Facilities →
+                </a>
+            </div>
+
+            <div class="service-card">
+                <div class="service-icon">📅</div>
+                <h3>Room Booking</h3>
+                <p>Request campus rooms for meetings, events and society activities.</p>
+                <span class="service-status status-active">Available</span>
+                <a class="service-link" href="{{ url_for('bookings.index') }}">
+                    Open Room Booking →
+                </a>
+            </div>
+
+            <div class="service-card">
+                <div class="service-icon">📦</div>
+                <h3>Item Booking</h3>
+                <p>Request equipment and other campus resources for your activities.</p>
+                <span class="service-status status-development">Under development</span>
+            </div>
+
+            <div class="service-card">
+                <div class="service-icon">🔧</div>
+                <h3>Maintenance</h3>
+                <p>Report campus facility issues and track their resolution.</p>
+                <span class="service-status status-active">Available</span>
+                <a class="service-link" href="{{ url_for('facilities.maintenance') }}">
+                    Open Maintenance →
+                </a>
+            </div>
+
+            <div class="service-card">
+                <div class="service-icon">🖥️</div>
+                <h3>Equipment Inventory</h3>
+                <p>View available equipment and resource quantities.</p>
+                <span class="service-status status-active">Available</span>
+                <a class="service-link" href="{{ url_for('facilities.equipment') }}">
+                    View Equipment →
+                </a>
+            </div>
+
+            <div class="service-card">
+                <div class="service-icon">🌙</div>
+                <h3>Night Permissions</h3>
+                <p>Submit and review hostel night permission requests.</p>
+                <span class="service-status status-development">Under development</span>
+            </div>
+
+        </div>
+    </section>
+
+    <div class="dashboard-actions">
+        <p class="subtitle">Logged in as {{ user.email }}</p>
+
+        <form action="{{ url_for('auth.select_organization') }}" method="GET">
+            <button class="secondary-button" type="submit">
+                Switch Organisation
+            </button>
+        </form>
     </div>
-
-    <form action="{{ url_for('auth.select_organization') }}"
-          method="GET">
-
-        <button class="secondary-button" type="submit">
-            Switch Organisation
-        </button>
-
-    </form>
 
 </div>
 
