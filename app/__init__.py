@@ -43,6 +43,9 @@ def create_app(test_config=None):
     app.config.setdefault("THAPAR_ORGANIZATION_CODE", os.environ.get("THAPAR_ORGANIZATION_CODE"))
     db.init_app(app)
 
+    from app.theme import campus_theme_context
+    app.context_processor(campus_theme_context)
+
     from app.campus import initialize_campus, set_campus_role
     app.cli.add_command(set_campus_role)
 

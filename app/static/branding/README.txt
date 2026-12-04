@@ -1,0 +1,1 @@
+Place the original Thapar photograph in thapar-campus.jpg and the official logo in thapar-logo.png. The template uses these automatically when present. Until the exact files are supplied, the interface uses a gradient and a plain THAPAR text wordmark. Use the real file format, not just a renamed extension.
