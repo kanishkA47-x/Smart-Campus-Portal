@@ -33,3 +33,11 @@ python -m flask --app run reset-password
 Enter the existing portal account email, then type and confirm a new password of at least eight characters. The terminal hides the password as you type. Start the portal and sign in with the new password.
 
 This command needs terminal access to the portal database. It updates the account in that database. Signed-in sessions from before a password change must sign in again. Existing browser sessions will also sign in again once when switching to this version.
+
+## Reset a password in the browser
+
+While signed in, open **Account**, enter your current password, and choose **Generate recovery code**. Save the code privately. The portal displays it once, and generating another code replaces the previous one.
+
+If you forget your password, open **Forgot password?** on the login page. Enter your account email, the saved recovery code, and your new password. After a successful reset, sign back in and generate a fresh code. An administrator can use the terminal reset command above for accounts that have not set up a recovery code.
+
+The app creates the recovery-code table on startup. The browser recovery flow does not require email configuration.

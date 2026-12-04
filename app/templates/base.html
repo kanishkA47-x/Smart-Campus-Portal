@@ -26,6 +26,8 @@
         <a href="{{ url_for('facilities.equipment') }}">Equipment</a>
         <a href="{{ url_for('facilities.maintenance') }}">Maintenance</a>
 
+        <a href="{{ url_for('auth.account_security') }}">Account</a>
+
         <form action="{{ url_for('auth.logout') }}" method="POST">
             <button class="logout-button" type="submit">Logout</button>
         </form>

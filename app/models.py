@@ -118,6 +118,17 @@ class User(db.Model):
         return f"<User {self.email}>"
 
 
+class AccountRecoveryCode(db.Model):
+    """One outstanding recovery code per account. Only its digest is stored."""
+
+    __tablename__ = "account_recovery_codes"
+
+    user_id = db.Column(db.Integer, db.ForeignKey("users.user_id", ondelete="CASCADE"),
+                        primary_key=True)
+    digest = db.Column(db.String(64), nullable=False)
+    password_stamp = db.Column(db.String(64), nullable=False)
+
+
 # =====================================================
 # 3. MEMBERSHIP MODEL
 # =====================================================

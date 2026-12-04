@@ -38,7 +38,7 @@ class LocalPasswordResetTest(unittest.TestCase):
         self.assertEqual(self.login(session, NEW).status_code, 302)
         self.assertEqual(session.get("/auth/select-organization").status_code, 200)
 
-    def test_invalid_request_and_removed_routes(self):
+    def test_invalid_terminal_request_and_unverified_browser_reset(self):
         runner = self.app.test_cli_runner()
         for value, message in (
             ("unknown@example.test\n", "No account"),
@@ -48,7 +48,7 @@ class LocalPasswordResetTest(unittest.TestCase):
             self.assertEqual(result.exit_code, 1)
             self.assertIn(message, result.output)
         client = self.app.test_client()
-        self.assertEqual(client.post("/auth/forgot-password", data={"email": EMAIL}).status_code, 404)
+        self.assertEqual(client.post("/auth/forgot-password", data={"email": EMAIL}).status_code, 400)
         self.assertEqual(client.post("/auth/reset-password/example", data={"password": NEW}).status_code, 404)
         self.assertEqual(self.login(client, OLD).status_code, 302)
 
