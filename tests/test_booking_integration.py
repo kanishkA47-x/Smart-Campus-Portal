@@ -64,9 +64,10 @@ class BookingIntegrationTest(unittest.TestCase):
 
     def client_for(self, label):
         client = self.app.test_client()
-        user, org, member = self.accounts[label]
-        with client.session_transaction() as state:
-            state.update(user_id=user, organization_id=org, membership_id=member)
+        login = client.post("/auth/login", data={
+            "email": f"{label}@example.test", "password": "Local test password",
+        })
+        self.assertEqual(login.location, "/auth/dashboard")
         self.assertEqual(client.get("/bookings/").status_code, 200)
         return client
 

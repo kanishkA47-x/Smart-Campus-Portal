@@ -22,25 +22,14 @@ The integrated flow uses the portal's SQLite database and the existing organizat
 python -m unittest discover -s tests -p 'test_booking_integration.py' -v
 ```
 
-## Password recovery
+## Reset a local account password
 
-The login page has a **Forgot password?** link. The app creates the password-reset table when it starts. Existing users, bookings, and organization memberships continue to use the same database.
-
-Set these environment variables before running `python run.py`. For a local PowerShell session, use `$env:VARIABLE_NAME = "value"`. Set production values through the deployment environment.
-
-| Variable | Value |
-| --- | --- |
-| `PORTAL_PUBLIC_URL` | The HTTPS origin users can reach, such as `https://portal.example.edu`. On your own computer, `http://127.0.0.1:5000` works for local testing. |
-| `SMTP_HOST` | The hostname supplied by your college or email provider. |
-| `SMTP_PORT` | The provider's port. Defaults to `587`. |
-| `SMTP_SECURITY` | `starttls` (default) or `ssl` for implicit TLS, typically on port 465. |
-| `SMTP_FROM` | An email address authorized by that provider to send portal email. |
-| `SMTP_USERNAME` and `SMTP_PASSWORD` | Provider credentials when the relay requires authentication. |
-
-Use a secret from your provider or an app password and store it in the environment. Configure a deployment-specific `SECRET_KEY` for portal sessions. If email settings are missing, the recovery page directs the user to their portal administrator. Keep recovery URLs out of public access logs.
-
-Recovery links expire after 30 minutes, are usable once, and sign out sessions created before the password change. The request page shows the same response for existing and unknown email addresses. The test suite simulates delivery.
+From the repository root, run the command with the same Python environment you use for `python run.py`.
 
 ```sh
-python -m unittest discover -s tests -p 'test_password_reset.py' -v
+python -m flask --app run reset-password
 ```
+
+Enter the existing portal account email, then type and confirm a new password of at least eight characters. The terminal hides the password as you type. Start the portal and sign in with the new password.
+
+This command needs terminal access to the portal database. It updates the account in that database. Signed-in sessions from before a password change must sign in again. Existing browser sessions will also sign in again once when switching to this version.
