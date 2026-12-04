@@ -18,14 +18,23 @@ def enable_sqlite_foreign_keys(dbapi_connection, connection_record):
 
 
 def create_app(test_config=None):
+
     app = Flask(__name__)
 
     app.config["SECRET_KEY"] = os.environ.get(
-        "SECRET_KEY", "development-key-change-before-deployment"
+        "SECRET_KEY",
+        "development-key-change-before-deployment"
     )
-    app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///campus_multi_tenant.db"
+
+    app.config["SQLALCHEMY_DATABASE_URI"] = (
+        "sqlite:///campus_multi_tenant.db"
+    )
+
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-    app.config["GOOGLE_CLIENT_ID"] = os.environ.get("GOOGLE_CLIENT_ID")
+
+    app.config["GOOGLE_CLIENT_ID"] = os.environ.get(
+        "GOOGLE_CLIENT_ID"
+    )
 
     if test_config is not None:
         app.config.update(test_config)
@@ -35,25 +44,36 @@ def create_app(test_config=None):
     # Authentication
     from app.auth import auth_bp
     from app.auth import routes as auth_routes
+
     app.register_blueprint(auth_bp)
 
     # Organisation management
     from app.organizations import organizations_bp
     from app.organizations import routes as organization_routes
+
     app.register_blueprint(organizations_bp)
 
     # Room booking
     from app.bookings import bookings_bp
+
     app.register_blueprint(bookings_bp)
 
     # Item booking
     from app.item_bookings import item_bookings_bp
+
     app.register_blueprint(item_bookings_bp)
+
+    # Night permissions
+    from app.permissions import permissions_bp
+
+    app.register_blueprint(permissions_bp)
 
     @app.context_processor
     def inject_google_client_id():
         return {
-            "google_client_id": app.config.get("GOOGLE_CLIENT_ID")
+            "google_client_id": app.config.get(
+                "GOOGLE_CLIENT_ID"
+            )
         }
 
     from app.models import User, Membership
@@ -63,12 +83,15 @@ def create_app(test_config=None):
         SQLAlchemyFacilityRepository,
         SQLAlchemyReservationSource,
     )
+
     from app.facilities.facility_management import FacilityService
+
     from app.facilities.facility_blueprint import (
         create_facilities_blueprint,
     )
 
     def current_facilities_user():
+
         user_id = session.get("user_id")
         org_id = session.get("organization_id")
         membership_id = session.get("membership_id")
@@ -82,12 +105,18 @@ def create_app(test_config=None):
             organization_id=org_id,
         ).first()
 
-        if membership is None or not membership.organization.is_active:
+        if membership is None:
             return None
 
-        return User.query.filter_by(user_id=user_id).first()
+        if not membership.organization.is_active:
+            return None
+
+        return User.query.filter_by(
+            user_id=user_id
+        ).first()
 
     def can_manage_facilities(user):
+
         if user is None:
             return False
 
@@ -125,6 +154,7 @@ def create_app(test_config=None):
 
     @app.route("/")
     def home():
+
         if session.get("user_id"):
             return redirect(url_for("auth.dashboard"))
 

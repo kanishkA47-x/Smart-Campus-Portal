@@ -80,7 +80,7 @@ class User(db.Model):
 
     password_hash = db.Column(db.String(256), nullable=False)
 
-    # Google Sign-In fields
+    # Existing Google identity fields retained for database compatibility
     google_sub = db.Column(
         db.String(255),
         unique=True,
@@ -461,6 +461,7 @@ class Booking(db.Model):
 # =====================================================
 
 class FacilityEquipment(db.Model):
+
     __tablename__ = "equipment"
 
     equipment_id = db.Column(db.Integer, primary_key=True)
@@ -472,16 +473,28 @@ class FacilityEquipment(db.Model):
     notes = db.Column(db.String(200), nullable=False, default="")
 
     __table_args__ = (
-        UniqueConstraint("organization_id", "equipment_id",
-                         name="unique_organization_equipment"),
-        ForeignKeyConstraint(["organization_id"],
-                             ["organizations.organization_id"],
-                             name="equipment_organization"),
-        ForeignKeyConstraint(["organization_id", "room_id"],
-                             ["rooms.organization_id", "rooms.room_id"],
-                             name="equipment_organization_room"),
-        CheckConstraint("total_quantity >= 0",
-                        name="nonnegative_equipment_quantity"),
+        UniqueConstraint(
+            "organization_id",
+            "equipment_id",
+            name="unique_organization_equipment"
+        ),
+
+        ForeignKeyConstraint(
+            ["organization_id"],
+            ["organizations.organization_id"],
+            name="equipment_organization"
+        ),
+
+        ForeignKeyConstraint(
+            ["organization_id", "room_id"],
+            ["rooms.organization_id", "rooms.room_id"],
+            name="equipment_organization_room"
+        ),
+
+        CheckConstraint(
+            "total_quantity >= 0",
+            name="nonnegative_equipment_quantity"
+        ),
     )
 
     def __repr__(self):
@@ -493,6 +506,7 @@ class FacilityEquipment(db.Model):
 # =====================================================
 
 class MaintenanceTicket(db.Model):
+
     __tablename__ = "maintenance_tickets"
 
     ticket_id = db.Column(db.Integer, primary_key=True)
@@ -507,7 +521,7 @@ class MaintenanceTicket(db.Model):
     units_affected = db.Column(db.Integer, nullable=False, default=0)
     blocks_room = db.Column(db.Boolean, nullable=False, default=False)
 
-    # These string identifiers follow the partner service's data contract.
+    # String identifiers follow the partner service's data contract.
     reported_by = db.Column(db.String(40), nullable=False, default="")
     reporter_name = db.Column(db.String(100), nullable=False, default="")
     reported_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
@@ -517,36 +531,61 @@ class MaintenanceTicket(db.Model):
     closing_note = db.Column(db.String(600), nullable=False, default="")
 
     __table_args__ = (
-        ForeignKeyConstraint(["organization_id"],
-                             ["organizations.organization_id"],
-                             name="ticket_organization"),
-        ForeignKeyConstraint(["organization_id", "room_id"],
-                             ["rooms.organization_id", "rooms.room_id"],
-                             name="ticket_organization_room"),
-        ForeignKeyConstraint(["organization_id", "equipment_id"],
-                             ["equipment.organization_id", "equipment.equipment_id"],
-                             name="ticket_organization_equipment"),
+        ForeignKeyConstraint(
+            ["organization_id"],
+            ["organizations.organization_id"],
+            name="ticket_organization"
+        ),
+
+        ForeignKeyConstraint(
+            ["organization_id", "room_id"],
+            ["rooms.organization_id", "rooms.room_id"],
+            name="ticket_organization_room"
+        ),
+
+        ForeignKeyConstraint(
+            ["organization_id", "equipment_id"],
+            ["equipment.organization_id", "equipment.equipment_id"],
+            name="ticket_organization_equipment"
+        ),
+
         CheckConstraint(
             "room_id IS NOT NULL OR equipment_id IS NOT NULL",
-            name="ticket_must_have_target"),
+            name="ticket_must_have_target"
+        ),
+
         CheckConstraint(
             "priority IN ('LOW', 'MEDIUM', 'HIGH', 'URGENT')",
-            name="valid_ticket_priority"),
+            name="valid_ticket_priority"
+        ),
+
         CheckConstraint(
             "status IN ('REPORTED', 'IN_PROGRESS', 'RESOLVED', 'DISMISSED')",
-            name="valid_ticket_status"),
+            name="valid_ticket_status"
+        ),
+
         CheckConstraint(
             "(equipment_id IS NULL AND units_affected = 0) OR "
             "(equipment_id IS NOT NULL AND units_affected > 0 AND blocks_room = 0)",
-            name="valid_ticket_affected_units"),
-        CheckConstraint("units_affected >= 0",
-                        name="nonnegative_ticket_units"),
+            name="valid_ticket_affected_units"
+        ),
+
+        CheckConstraint(
+            "units_affected >= 0",
+            name="nonnegative_ticket_units"
+        ),
     )
 
     def __repr__(self):
         return f"<MaintenanceTicket {self.ticket_id}: {self.status}>"
 
+
+# =====================================================
+# 9. ITEM BOOKING MODEL
+# =====================================================
+
 class ItemBooking(db.Model):
+
     __tablename__ = "item_bookings"
 
     item_booking_id = db.Column(
@@ -649,3 +688,167 @@ class ItemBooking(db.Model):
     def __repr__(self):
         return f"<ItemBooking {self.item_booking_id}: {self.status}>"
 
+
+# =====================================================
+# 10. NIGHT PERMISSION MODEL
+# =====================================================
+
+class NightPermission(db.Model):
+
+    __tablename__ = "night_permissions"
+
+    permission_id = db.Column(
+        db.Integer,
+        primary_key=True
+    )
+
+    organization_id = db.Column(
+        db.Integer,
+        nullable=False
+    )
+
+    membership_id = db.Column(
+        db.Integer,
+        nullable=False
+    )
+
+    reason = db.Column(
+        db.String(300),
+        nullable=False
+    )
+
+    destination = db.Column(
+        db.String(150),
+        nullable=False
+    )
+
+    guardian_contact = db.Column(
+        db.String(20),
+        nullable=False
+    )
+
+    planned_exit = db.Column(
+        db.DateTime,
+        nullable=False
+    )
+
+    expected_return = db.Column(
+        db.DateTime,
+        nullable=False
+    )
+
+    status = db.Column(
+        db.String(20),
+        nullable=False,
+        default="PENDING"
+    )
+
+    verification_code = db.Column(
+        db.String(6),
+        nullable=True
+    )
+
+    reviewed_by_membership_id = db.Column(
+        db.Integer,
+        nullable=True
+    )
+
+    reviewed_at = db.Column(
+        db.DateTime,
+        nullable=True
+    )
+
+    rejection_reason = db.Column(
+        db.String(300),
+        nullable=True
+    )
+
+    exit_verified_by_membership_id = db.Column(
+        db.Integer,
+        nullable=True
+    )
+
+    actual_exit = db.Column(
+        db.DateTime,
+        nullable=True
+    )
+
+    return_verified_by_membership_id = db.Column(
+        db.Integer,
+        nullable=True
+    )
+
+    actual_return = db.Column(
+        db.DateTime,
+        nullable=True
+    )
+
+    returned_late = db.Column(
+        db.Boolean,
+        nullable=False,
+        default=False
+    )
+
+    created_at = db.Column(
+        db.DateTime,
+        nullable=False,
+        default=datetime.utcnow
+    )
+
+    __table_args__ = (
+
+        ForeignKeyConstraint(
+            ["organization_id", "membership_id"],
+            ["memberships.organization_id", "memberships.membership_id"],
+            name="night_permission_applicant"
+        ),
+
+        ForeignKeyConstraint(
+            ["organization_id", "reviewed_by_membership_id"],
+            ["memberships.organization_id", "memberships.membership_id"],
+            name="night_permission_reviewer"
+        ),
+
+        ForeignKeyConstraint(
+            ["organization_id", "exit_verified_by_membership_id"],
+            ["memberships.organization_id", "memberships.membership_id"],
+            name="night_permission_exit_guard"
+        ),
+
+        ForeignKeyConstraint(
+            ["organization_id", "return_verified_by_membership_id"],
+            ["memberships.organization_id", "memberships.membership_id"],
+            name="night_permission_return_guard"
+        ),
+
+        CheckConstraint(
+            "planned_exit < expected_return",
+            name="valid_night_permission_time"
+        ),
+
+        CheckConstraint(
+            "status IN ('PENDING', 'APPROVED', 'REJECTED', "
+            "'CANCELLED', 'EXPIRED', 'OUT', 'RETURNED')",
+            name="valid_night_permission_status"
+        ),
+
+        UniqueConstraint(
+            "organization_id",
+            "permission_id",
+            name="unique_organization_permission"
+        ),
+    )
+
+    applicant = db.relationship(
+        "Membership",
+        foreign_keys=[organization_id, membership_id]
+    )
+
+    reviewer = db.relationship(
+        "Membership",
+        foreign_keys=[organization_id, reviewed_by_membership_id],
+        overlaps="applicant"
+    )
+
+    def __repr__(self):
+        return f"<NightPermission {self.permission_id}: {self.status}>"

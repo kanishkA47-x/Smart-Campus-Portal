@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}Apply for Night Permission | Smart Campus Portal{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+
+    <section class="dashboard-welcome">
+        <h1>Apply for Night Permission</h1>
+        <p>Submit your hostel night-out request for approval.</p>
+    </section>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <p class="flash-message {{ category }}">{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    <section class="dashboard-card">
+
+        <h2>Permission Application Form</h2>
+
+        <p>
+            Fill in the details below. Your request will be sent to the
+            organisation authority for approval.
+        </p>
+
+        <form method="POST" action="{{ url_for('permissions.apply') }}">
+
+            <div class="form-group">
+                <label for="destination">Destination</label>
+                <input
+                    type="text"
+                    id="destination"
+                    name="destination"
+                    maxlength="150"
+                    placeholder="Enter your destination"
+                    value="{{ request.form.get('destination', '') }}"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="reason">Reason for Night Out</label>
+                <textarea
+                    id="reason"
+                    name="reason"
+                    rows="4"
+                    minlength="5"
+                    placeholder="Explain why you need night permission"
+                    required
+                >{{ request.form.get('reason', '') }}</textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="guardian_contact">Guardian Contact Number</label>
+                <input
+                    type="tel"
+                    id="guardian_contact"
+                    name="guardian_contact"
+                    placeholder="Enter guardian contact number"
+                    value="{{ request.form.get('guardian_contact', '') }}"
+                    pattern="\+?[0-9 ]{10,15}"
+                    required
+                >
+                <small>Enter a valid contact number containing 10–13 digits.</small>
+            </div>
+
+            <div class="form-group">
+                <label for="planned_exit">Planned Exit Date and Time</label>
+                <input
+                    type="datetime-local"
+                    id="planned_exit"
+                    name="planned_exit"
+                    value="{{ request.form.get('planned_exit', '') }}"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="expected_return">Expected Return Date and Time</label>
+                <input
+                    type="datetime-local"
+                    id="expected_return"
+                    name="expected_return"
+                    value="{{ request.form.get('expected_return', '') }}"
+                    required
+                >
+            </div>
+
+            <p class="small-text">
+                Requests can be submitted up to 7 days in advance.
+                Night permission applies to exits between 10 PM and 6 AM.
+                Maximum permitted time outside is 8 hours.
+            </p>
+
+            <button type="submit" class="btn-primary">
+                Submit Permission Request
+            </button>
+
+            <a href="{{ url_for('permissions.index') }}" class="btn-danger">
+                Back
+            </a>
+
+        </form>
+
+    </section>
+
+</div>
+{% endblock %}
