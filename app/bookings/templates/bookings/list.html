@@ -3,20 +3,23 @@
 
 {% block title %}Room Booking | Smart Campus Portal{% endblock %}
 
+{% block extra_head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/booking.css') }}">{% endblock %}
+
 {% block content %}
 <section class="dashboard-section">
     <h1>Room Booking</h1>
     <p>Request campus rooms and manage your booking requests.</p>
 
-    {% if membership.role in ["student", "society_rep"] %}
-    <p style="margin: 20px 0;">
-        <a class="service-link" href="{{ url_for('bookings.create') }}">
-            + Request a Room
-        </a>
-    </p>
-    {% endif %}
+    <div class="booking-actions booking-top">
+        {% if membership.role in ["student", "society_rep"] %}
+        <a class="service-link" href="{{ url_for('bookings.create') }}">Check Availability or Request a Room</a>
+        {% elif membership.role in ["authority", "org_admin"] %}
+        <a class="service-link" href="{{ url_for('facilities.rooms') }}">Manage Rooms in Facilities</a>
+        {% endif %}
+    </div>
 
-    <h2>Available Rooms</h2>
+    <h2>Campus Rooms</h2>
+    <p>Check a date and time to see which rooms are free for your group.</p>
 
     {% if rooms %}
     <div class="dashboard-grid">
@@ -62,14 +65,7 @@
                 {% for booking in bookings %}
                 <tr>
                     <td style="padding:12px;">
-                        {% for room in rooms %}
-                            {% if room.room_id == booking.room_id %}
-                                {{ room.room_name }}
-                            {% endif %}
-                        {% endfor %}
-                        {% if not rooms %}
-                            Room #{{ booking.room_id }}
-                        {% endif %}
+                        {{ room_names.get(booking.room_id, "Room #" ~ booking.room_id) }}
                     </td>
                     <td style="padding:12px;">{{ booking.booking_date }}</td>
                     <td style="padding:12px;">
@@ -84,18 +80,22 @@
                         <p>{{ booking.rejection_reason }}</p>
                         {% endif %}
                     </td>
-                    <td style="padding:12px;">
+                    <td class="booking-row-actions">
+                        {% if can_edit_booking(booking) %}
+                        <a href="{{ url_for('bookings.edit', booking_id=booking.booking_id) }}">Edit booking</a>
+                        {% endif %}
                         {% if membership.role in ["authority", "org_admin"]
                               and booking.status == "PENDING" %}
                         <form method="POST"
                               action="{{ url_for('bookings.decision',
                                                  booking_id=booking.booking_id) }}">
+                            <input type="hidden" name="booking_csrf" value="{{ booking_csrf }}">
+                            <input type="hidden" name="revision" value="{{ booking_revision(booking) }}">
                             <button type="submit" name="action" value="APPROVE">
                                 Approve
                             </button>
-                            <br><br>
-                            <input type="text" name="rejection_reason"
-                                   placeholder="Reason if rejecting">
+                            <input type="text" name="rejection_reason" aria-label="Rejection reason"
+                                   maxlength="300" placeholder="Reason if rejecting">
                             <button type="submit" name="action" value="REJECT">
                                 Reject
                             </button>
@@ -105,9 +105,11 @@
                         <form method="POST"
                               action="{{ url_for('bookings.cancel',
                                                  booking_id=booking.booking_id) }}">
+                            <input type="hidden" name="booking_csrf" value="{{ booking_csrf }}">
+                            <input type="hidden" name="revision" value="{{ booking_revision(booking) }}">
                             <button type="submit">Cancel</button>
                         </form>
-                        {% else %}
+                        {% elif not can_edit_booking(booking) %}
                             —
                         {% endif %}
                     </td>

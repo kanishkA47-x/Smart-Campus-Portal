@@ -1,48 +1,102 @@
-
 {% extends "base.html" %}
 
-{% block title %}Request a Room | Smart Campus Portal{% endblock %}
+{% block title %}{{ "Edit Booking" if booking else "Request a Room" }} | Smart Campus Portal{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/booking.css') }}">{% endblock %}
+
+{% macro options(title, choices) %}
+{% if choices %}
+<h3>{{ title }}</h3>
+<ul class="booking-options">
+    {% for choice in choices %}
+    <li>
+        <div>
+            <strong>{{ choice.room.room_name }}</strong>
+            <p>{{ choice.room.building }} · {{ choice.room.capacity }} seats</p>
+            <p>{{ choice.day.strftime('%d %b %Y') }} · {{ choice.start.strftime('%H:%M') }}–{{ choice.end.strftime('%H:%M') }}</p>
+        </div>
+        <button type="submit" form="booking-form" formnovalidate
+                name="use_alternative" value="{{ choice.fields|tojson|forceescape }}">
+            Use this option
+        </button>
+    </li>
+    {% endfor %}
+</ul>
+{% endif %}
+{% endmacro %}
 
 {% block content %}
-<section class="auth-card">
-    <h1>Request a Room</h1>
-    <p>Fill in the details to submit your booking request.</p>
+<div class="booking-page">
+    <a class="booking-back" href="{{ url_for('bookings.index') }}">← Room Booking</a>
+    <section class="dashboard-section">
+        <div class="booking-heading">
+            <div>
+                <h1>{{ "Edit Booking" if booking else "Request a Room" }}</h1>
+                <p>{{ "Review the room, time, and request details before saving." if booking else "Check a campus room and request a slot for your event." }}</p>
+            </div>
+            <span class="booking-timezone">India Standard Time (IST)</span>
+        </div>
+        {% if error %}<p class="message error" role="alert">{{ error }}</p>{% endif %}
+        {% if notice %}<p class="message success" role="status">{{ notice }}</p>{% endif %}
+        {% if alternatives is not none %}
+        <section class="booking-alternatives" aria-labelledby="alternatives">
+            <h2 id="alternatives">Alternative rooms and times</h2>
+            {% if alternatives.same_time or alternatives.later %}
+                <p>Choose an option to update the draft, then review and save it.</p>
+                {{ options("Other rooms at the same time", alternatives.same_time) }}
+                {{ options("Later slots of the same length", alternatives.later) }}
+            {% else %}
+                <p>No alternatives were found within the three-day search. Try another date, a shorter time window, or a different group size.</p>
+            {% endif %}
+        </section>
+        {% endif %}
 
-    <form method="POST">
-        <label for="room_id">Select Room</label>
-        <select name="room_id" id="room_id" required>
-            <option value="">Choose a room</option>
-            {% for room in rooms %}
-            <option value="{{ room.room_id }}">
-                {{ room.room_name }} — {{ room.building }}
-                (Capacity: {{ room.capacity }})
-            </option>
-            {% endfor %}
-        </select>
+        <form id="booking-form" class="booking-form" method="post"
+              action="{{ url_for('bookings.edit', booking_id=booking.booking_id) if booking else url_for('bookings.create') }}">
+            <input type="hidden" name="booking_csrf" value="{{ booking_csrf }}">
+            {% if booking %}<input type="hidden" name="revision" value="{{ booking_revision(booking) }}">{% endif %}
 
-        <label for="booking_date">Booking Date</label>
-        <input type="date" name="booking_date" id="booking_date"
-               min="{{ today if today is defined else '' }}" required>
+            <div>
+                <label for="room_id">Select Room</label>
+                <select name="room_id" id="room_id" required>
+                    <option value="">Choose a room</option>
+                    {% set wanted_room = form.get("room_id", "") %}
+                    {% for room in rooms %}
+                    <option value="{{ room.room_id }}"{% if room.room_id|string == wanted_room %} selected{% endif %}>
+                        {{ room.room_name }} · {{ room.building }} ({{ room.capacity }} seats)
+                    </option>
+                    {% endfor %}
+                    {% if wanted_room and wanted_room not in (rooms|map(attribute='room_id')|map('string')|list) %}
+                    <option value="" selected disabled>Previously selected room unavailable</option>
+                    {% endif %}
+                </select>
+            </div>
 
-        <label for="start_time">Start Time</label>
-        <input type="time" name="start_time" id="start_time" required>
+            <div class="booking-fields">
+                <div><label for="booking_date">Booking Date</label>
+                    <input type="date" name="booking_date" id="booking_date" min="{{ today }}"
+                           value="{{ form.get('booking_date', '') }}" required></div>
+                <div><label for="start_time">Start Time</label>
+                    <input type="time" name="start_time" id="start_time" step="any"
+                           value="{{ form.get('start_time', '') }}" required></div>
+                <div><label for="end_time">End Time</label>
+                    <input type="time" name="end_time" id="end_time" step="any"
+                           value="{{ form.get('end_time', '') }}" required></div>
+                <div><label for="attendees">Number of Attendees</label>
+                    <input type="number" name="attendees" id="attendees" min="1"
+                           value="{{ form.get('attendees', '') }}" required></div>
+            </div>
 
-        <label for="end_time">End Time</label>
-        <input type="time" name="end_time" id="end_time" required>
+            <div>
+                <label for="purpose">Purpose and special requirements</label>
+                <textarea name="purpose" id="purpose" maxlength="300" rows="4"
+                          placeholder="Include your society or event name and what you need." required>{{ form.get('purpose', '') }}</textarea>
+            </div>
 
-        <label for="attendees">Number of Attendees</label>
-        <input type="number" name="attendees" id="attendees"
-               min="1" required>
-
-        <label for="purpose">Purpose of Booking</label>
-        <textarea name="purpose" id="purpose"
-                  maxlength="300" rows="4" required></textarea>
-
-        <button type="submit">Submit Booking Request</button>
-    </form>
-
-    <p style="margin-top:16px;">
-        <a href="{{ url_for('bookings.index') }}">Back to Room Booking</a>
-    </p>
-</section>
+            <div class="booking-actions">
+                <button type="submit">{{ "Save Changes" if booking else "Submit Booking Request" }}</button>
+                <button type="submit" class="booking-secondary" name="check_slot" value="1" formnovalidate>Check this slot</button>
+            </div>
+        </form>
+    </section>
+</div>
 {% endblock %}
