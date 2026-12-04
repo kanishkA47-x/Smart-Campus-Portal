@@ -1,5 +1,5 @@
 
-from datetime import datetime
+from datetime import date, datetime
 
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import (
@@ -227,7 +227,10 @@ class Room(db.Model):
 
     __tablename__ = "rooms"
 
-    room_id = db.Column(db.Integer, primary_key=True)
+    room_id = db.Column(
+        db.Integer,
+        primary_key=True
+    )
 
     organization_id = db.Column(
         db.Integer,
@@ -235,9 +238,61 @@ class Room(db.Model):
         nullable=False
     )
 
-    room_name = db.Column(db.String(100), nullable=False)
+    room_name = db.Column(
+        db.String(100),
+        nullable=False
+    )
 
-    capacity = db.Column(db.Integer, nullable=False)
+    # Facilities Management fields
+
+    building = db.Column(
+        db.String(60),
+        nullable=False,
+        default="Main Building",
+        server_default="Main Building"
+    )
+
+    floor = db.Column(
+        db.Integer,
+        nullable=False,
+        default=0,
+        server_default="0"
+    )
+
+    room_type = db.Column(
+        db.String(40),
+        nullable=False,
+        default="Classroom",
+        server_default="Classroom"
+    )
+
+    features = db.Column(
+        db.Text,
+        nullable=False,
+        default="",
+        server_default=""
+    )
+
+    description = db.Column(
+        db.String(400),
+        nullable=False,
+        default="",
+        server_default=""
+    )
+
+    is_active = db.Column(
+        db.Boolean,
+        nullable=False,
+        default=True,
+        server_default="1"
+    )
+
+    # Existing room booking fields
+
+    capacity = db.Column(
+        db.Integer,
+        nullable=False
+    )
 
     equipment = db.Column(db.Text)
 
@@ -309,15 +364,30 @@ class Booking(db.Model):
         nullable=False
     )
 
-    booking_date = db.Column(db.Date, nullable=False)
+    booking_date = db.Column(
+        db.Date,
+        nullable=False
+    )
 
-    start_time = db.Column(db.Time, nullable=False)
+    start_time = db.Column(
+        db.Time,
+        nullable=False
+    )
 
-    end_time = db.Column(db.Time, nullable=False)
+    end_time = db.Column(
+        db.Time,
+        nullable=False
+    )
 
-    purpose = db.Column(db.String(300), nullable=False)
+    purpose = db.Column(
+        db.String(300),
+        nullable=False
+    )
 
-    attendees = db.Column(db.Integer, nullable=False)
+    attendees = db.Column(
+        db.Integer,
+        nullable=False
+    )
 
     status = db.Column(
         db.String(30),
@@ -330,7 +400,9 @@ class Booking(db.Model):
         nullable=True
     )
 
-    rejection_reason = db.Column(db.String(300))
+    rejection_reason = db.Column(
+        db.String(300)
+    )
 
     created_at = db.Column(
         db.DateTime,
@@ -382,3 +454,94 @@ class Booking(db.Model):
 
     def __repr__(self):
         return f"<Booking {self.booking_id}: {self.status}>"
+
+
+# =====================================================
+# 7. FACILITY EQUIPMENT MODEL
+# =====================================================
+
+class FacilityEquipment(db.Model):
+    __tablename__ = "equipment"
+
+    equipment_id = db.Column(db.Integer, primary_key=True)
+    organization_id = db.Column(db.Integer, nullable=False)
+    room_id = db.Column(db.Integer, nullable=True)
+    name = db.Column(db.String(60), nullable=False)
+    category = db.Column(db.String(40), nullable=False)
+    total_quantity = db.Column(db.Integer, nullable=False, default=0)
+    notes = db.Column(db.String(200), nullable=False, default="")
+
+    __table_args__ = (
+        UniqueConstraint("organization_id", "equipment_id",
+                         name="unique_organization_equipment"),
+        ForeignKeyConstraint(["organization_id"],
+                             ["organizations.organization_id"],
+                             name="equipment_organization"),
+        ForeignKeyConstraint(["organization_id", "room_id"],
+                             ["rooms.organization_id", "rooms.room_id"],
+                             name="equipment_organization_room"),
+        CheckConstraint("total_quantity >= 0",
+                        name="nonnegative_equipment_quantity"),
+    )
+
+    def __repr__(self):
+        return f"<FacilityEquipment {self.name}>"
+
+
+# =====================================================
+# 8. MAINTENANCE TICKET MODEL
+# =====================================================
+
+class MaintenanceTicket(db.Model):
+    __tablename__ = "maintenance_tickets"
+
+    ticket_id = db.Column(db.Integer, primary_key=True)
+    organization_id = db.Column(db.Integer, nullable=False)
+    room_id = db.Column(db.Integer, nullable=True)
+    equipment_id = db.Column(db.Integer, nullable=True)
+
+    title = db.Column(db.String(100), nullable=False)
+    description = db.Column(db.String(600), nullable=False, default="")
+    priority = db.Column(db.String(20), nullable=False, default="MEDIUM")
+    status = db.Column(db.String(20), nullable=False, default="REPORTED")
+    units_affected = db.Column(db.Integer, nullable=False, default=0)
+    blocks_room = db.Column(db.Boolean, nullable=False, default=False)
+
+    # These string identifiers follow the partner service's data contract.
+    reported_by = db.Column(db.String(40), nullable=False, default="")
+    reporter_name = db.Column(db.String(100), nullable=False, default="")
+    reported_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    expected_fix = db.Column(db.Date, nullable=True)
+    handled_by = db.Column(db.String(40), nullable=False, default="")
+    closed_at = db.Column(db.DateTime, nullable=True)
+    closing_note = db.Column(db.String(600), nullable=False, default="")
+
+    __table_args__ = (
+        ForeignKeyConstraint(["organization_id"],
+                             ["organizations.organization_id"],
+                             name="ticket_organization"),
+        ForeignKeyConstraint(["organization_id", "room_id"],
+                             ["rooms.organization_id", "rooms.room_id"],
+                             name="ticket_organization_room"),
+        ForeignKeyConstraint(["organization_id", "equipment_id"],
+                             ["equipment.organization_id", "equipment.equipment_id"],
+                             name="ticket_organization_equipment"),
+        CheckConstraint(
+            "room_id IS NOT NULL OR equipment_id IS NOT NULL",
+            name="ticket_must_have_target"),
+        CheckConstraint(
+            "priority IN ('LOW', 'MEDIUM', 'HIGH', 'URGENT')",
+            name="valid_ticket_priority"),
+        CheckConstraint(
+            "status IN ('REPORTED', 'IN_PROGRESS', 'RESOLVED', 'DISMISSED')",
+            name="valid_ticket_status"),
+        CheckConstraint(
+            "(equipment_id IS NULL AND units_affected = 0) OR "
+            "(equipment_id IS NOT NULL AND units_affected > 0 AND blocks_room = 0)",
+            name="valid_ticket_affected_units"),
+        CheckConstraint("units_affected >= 0",
+                        name="nonnegative_ticket_units"),
+    )
+
+    def __repr__(self):
+        return f"<MaintenanceTicket {self.ticket_id}: {self.status}>"

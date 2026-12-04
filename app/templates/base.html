@@ -8,6 +8,7 @@
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/auth.css') }}">
+    {% block extra_head %}{% endblock %}
 </head>
 
 <body>
@@ -18,6 +19,7 @@
         </a>
 
         {% if session.get('user_id') %}
+        <a href="{{ url_for('facilities.rooms') }}">Facilities</a>
         <form action="{{ url_for('auth.logout') }}" method="POST">
             <button class="logout-button" type="submit">
                 Logout

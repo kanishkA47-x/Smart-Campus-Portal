@@ -1,0 +1,62 @@
+{% extends "facilities/layout.html" %}
+{% from "facilities/forms.html" import status, select, equipment_count with context %}
+{% block facility_content %}
+  <dl class="fac-stats">
+    <div><dt>Active rooms</dt><dd>{{ stats.rooms_total }}</dd></div>
+    <div><dt>Operational</dt><dd>{{ stats.rooms_available }}</dd></div>
+    <div><dt>Under maintenance</dt><dd>{{ stats.rooms_in_maintenance }}</dd></div>
+    <div><dt>Inactive</dt><dd>{{ stats.rooms_inactive }}</dd></div>
+  </dl>
+  <div class="fac-heading">
+    <div>
+      <h2>Room directory</h2>
+      <p class="fac-muted">Room status reflects maintenance. Use the booking system to confirm a time slot.</p>
+    </div>
+    {% if can_manage %}<a class="fac-button" href="{{ url_for('facilities.room_new') }}">Add room</a>{% endif %}
+  </div>
+  <form method="get" class="fac-filters">
+    <label>Search rooms <input type="search" name="q" value="{{ filters.q }}" placeholder="Name, feature or equipment"></label>
+    {{ select('building', 'Building', options.buildings, filters.building, 'All buildings') }}
+    {{ select('room_type', 'Room type', options.room_types, filters.room_type, 'All room types') }}
+    <label>Minimum seats <input type="number" min="1" max="100000" name="min_capacity" value="{{ filters.min_capacity }}"></label>
+    <label>Room status
+      <select name="status">
+        <option value="">All active rooms</option>
+        {% for value, label in [('AVAILABLE','Operational'),('MAINTENANCE','Under maintenance'),('INACTIVE','Inactive')] %}
+          <option value="{{ value }}"{% if filters.status|upper == value %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Working equipment <input name="equipment" value="{{ filters.equipment }}" placeholder="e.g. projector"></label>
+    <label class="fac-check"><input type="checkbox" name="free_now" value="1"{% if free_now %} checked{% endif %}{% if not stats.has_booking_data %} disabled{% endif %}> Free now</label>
+    <div class="fac-actions"><button type="submit" class="fac-button">Apply filters</button><a href="{{ url_for('facilities.rooms') }}">Reset</a></div>
+  </form>
+  {% if not stats.has_booking_data %}<p class="fac-notice">Live booking availability is currently unknown.</p>{% endif %}
+  <p class="fac-muted fac-results">{{ rooms|length }} {{ 'room' if rooms|length == 1 else 'rooms' }} found</p>
+  <div class="fac-grid">
+    {% for room in rooms %}
+      <article class="fac-card">
+        <div class="fac-card-top"><span class="fac-muted">{{ room.room_type }}</span>{{ status(room.status) }}</div>
+        <h3><a href="{{ url_for('facilities.room_detail', room_id=room.room_id) }}">{{ room.name }}</a></h3>
+        <p class="fac-muted">{{ room.building }} · {{ room.floor_label }}</p>
+        <dl class="fac-facts">
+          <div><dt>Capacity</dt><dd>{{ room.capacity }} seats</dd></div>
+          {% if room.bookable %}
+            <div><dt>Occupancy</dt><dd>{{ 'In use until ' ~ (room.busy_until|fac_time) if room.occupancy == 'IN_USE' else ('Free now' if room.occupancy == 'FREE' else 'Unknown') }}</dd></div>
+          {% endif %}
+        </dl>
+        <h4>Equipment</h4>
+        <dl class="fac-equipment">
+          {% for item in room.equipment %}
+            <div><dt>{{ item.name }}</dt><dd>{{ equipment_count(item) }}</dd></div>
+          {% else %}
+            <div><dt>No equipment listed</dt></div>
+          {% endfor %}
+        </dl>
+        {% if room.status_reason %}<p class="fac-note">{{ room.status_reason }}</p>{% endif %}
+      </article>
+    {% else %}
+      <p class="fac-notice">No rooms match these filters.</p>
+    {% endfor %}
+  </div>
+{% endblock %}

@@ -13,7 +13,6 @@
         Login to access your Smart Campus Portal.
     </p>
 
-    <!-- Email and Password Login -->
     <form method="POST" action="{{ url_for('auth.login') }}">
 
         <label>Email Address</label>
@@ -42,42 +41,6 @@
 
     </form>
 
-    <!-- Divider -->
-    <div class="google-divider">
-        <span>OR</span>
-    </div>
-
-    <!-- Google Sign-In -->
-    <div class="google-button-container">
-
-        <div
-            id="g_id_onload"
-            data-client_id="{{ google_client_id }}"
-            data-login_uri="http://localhost:5000/auth/google"
-            data-ux_mode="redirect"
-            data-auto_prompt="false">
-        </div>
-
-        <div
-            class="g_id_signin"
-            data-type="standard"
-            data-size="large"
-            data-theme="outline"
-            data-text="continue_with"
-            data-shape="rectangular"
-            data-logo_alignment="left">
-        </div>
-
-    </div>
-
-    <!-- Google Identity Services -->
-    <script
-        src="https://accounts.google.com/gsi/client"
-        async
-        defer>
-    </script>
-
-    <!-- Registration -->
     <p class="bottom-text">
         Don't have an account?
         <a href="{{ url_for('auth.register') }}">

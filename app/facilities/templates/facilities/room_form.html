@@ -1,0 +1,19 @@
+{% extends "facilities/layout.html" %}
+{% from "facilities/forms.html" import csrf, select with context %}
+{% block facility_content %}
+  <div class="fac-heading"><h2>{{ 'Edit room' if room else 'Add room' }}</h2></div>
+  <form method="post" class="fac-card fac-form">
+    {{ csrf() }}
+    <label>Room name <input name="name" required maxlength="60" value="{{ form.get('name', room.name if room else '') }}"></label>
+    <label>Building <input name="building" required maxlength="60" value="{{ form.get('building', room.building if room else '') }}"></label>
+    <label>Floor <input name="floor" required type="number" min="-3" max="60" value="{{ form.get('floor', room.floor if room else 0) }}"></label>
+    {{ select('room_type', 'Room type', options.room_types, form.get('room_type', room.room_type if room else ''), none) }}
+    <label>Seat capacity <input name="capacity" required type="number" min="1" value="{{ form.get('capacity', room.capacity if room else '') }}"></label>
+    <label>Features (comma-separated) <input name="features" value="{{ form.get('features', room.features|join(', ') if room else '') }}"></label>
+    <label>Description <textarea name="description" maxlength="400" rows="3">{{ form.get('description', room.description if room else '') }}</textarea></label>
+    <div class="fac-actions">
+      <button type="submit" class="fac-button">Save room</button>
+      <a href="{{ url_for('facilities.room_detail', room_id=room.room_id) if room else url_for('facilities.rooms') }}">Cancel</a>
+    </div>
+  </form>
+{% endblock %}

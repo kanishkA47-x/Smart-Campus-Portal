@@ -1,0 +1,63 @@
+{% extends "facilities/layout.html" %}
+{% from "facilities/forms.html" import csrf, select, equipment_count with context %}
+{% block facility_content %}
+  <div class="fac-heading">
+    <div><h2>Equipment inventory</h2><p class="fac-muted">Browse equipment in rooms and the campus shared pool.</p></div>
+  </div>
+  <form method="get" class="fac-filters">
+    <label>Search equipment <input type="search" name="q" value="{{ filters.q }}" placeholder="Name or location"></label>
+    {{ select('category', 'Category', options.categories, filters.category, 'All categories') }}
+    <label class="fac-check"><input type="checkbox" name="attention" value="1"{% if attention %} checked{% endif %}> Under repair</label>
+    <div class="fac-actions"><button type="submit" class="fac-button">Apply filters</button><a href="{{ url_for('facilities.equipment') }}">Reset</a></div>
+  </form>
+  {% if can_manage %}
+    <details class="fac-card fac-section"><summary>Add equipment</summary>
+      <form method="post" action="{{ url_for('facilities.equipment_add') }}" class="fac-form">
+        {{ csrf() }}
+        <label>Equipment name <input name="name" maxlength="60" required></label>
+        {{ select('category', 'Category', options.categories, blank=none) }}
+        <label>Quantity <input type="number" name="quantity" value="1" min="0" max="100000" required></label>
+        <label>Location
+          <select name="room_id">
+            <option value="">Shared pool</option>
+            {% for room in rooms %}<option value="{{ room.room_id }}">{{ room.name }} · {{ room.building }}</option>{% endfor %}
+          </select>
+        </label>
+        <label>Notes <textarea name="notes" rows="2" maxlength="200"></textarea></label>
+        <button type="submit" class="fac-button">Add equipment</button>
+      </form>
+    </details>
+  {% endif %}
+  {% if not stats.has_booking_data %}<p class="fac-notice">Live booking availability is currently unknown.</p>{% endif %}
+  <p class="fac-muted fac-results">{{ items|length }} items found</p>
+  <div class="fac-grid">
+    {% for item in items %}
+      <article class="fac-card">
+        <p class="fac-muted">{{ item.category }}</p>
+        <h3>{{ item.name }}</h3>
+        <p class="fac-muted">{{ item.room_name }}{% if item.building %} · {{ item.building }}{% endif %}</p>
+        <dl class="fac-facts">
+          <div><dt>Stock</dt><dd>{{ equipment_count(item) }}</dd></div>
+          <div><dt>Under repair</dt><dd>{{ item.in_repair }}</dd></div>
+          {% if item.has_booking_data %}<div><dt>Reserved now</dt><dd>{{ item.reserved_now }}</dd></div>{% endif %}
+        </dl>
+        {% if item.notes %}<p>{{ item.notes }}</p>{% endif %}
+        {% if can_manage %}
+          <details class="fac-note"><summary>Manage equipment</summary>
+            <form method="post" action="{{ url_for('facilities.equipment_update', equipment_id=item.equipment_id) }}" class="fac-form">
+              {{ csrf() }}
+              <label>Total quantity <input type="number" name="quantity" min="0" max="100000" value="{{ item.total }}" required></label>
+              <button type="submit" class="fac-button secondary">Update quantity</button>
+            </form>
+            <form method="post" action="{{ url_for('facilities.equipment_delete', equipment_id=item.equipment_id) }}" class="fac-section">
+              {{ csrf() }}
+              <button type="submit" class="fac-button danger">Remove equipment</button>
+            </form>
+          </details>
+        {% endif %}
+      </article>
+    {% else %}
+      <p class="fac-notice">No equipment matches these filters.</p>
+    {% endfor %}
+  </div>
+{% endblock %}

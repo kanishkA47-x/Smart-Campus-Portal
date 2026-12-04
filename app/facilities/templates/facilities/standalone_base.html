@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Facilities | {{ college }}</title>
+  <link rel="stylesheet" href="{{ url_for('facilities.static', filename='facilities.css') }}">
+</head>
+<body class="fac-standalone">
+  <a class="fac-skip" href="#fac-content">Skip to facilities</a>
+  <header class="fac-shell">
+    <div class="fac-shell-inner">
+      <strong>{{ college }}</strong>
+      <nav aria-label="Campus portal">
+        {% for label, href in portal_tabs %}<a href="{{ href }}">{{ label }}</a>{% endfor %}
+        <a href="{{ url_for('facilities.rooms') }}" aria-current="page">Facilities</a>
+      </nav>
+      {% if logout_url %}
+        {% if facility_demo %}
+          <form action="{{ logout_url }}" method="post">
+            <input type="hidden" name="facility_csrf" value="{{ facility_csrf_token() }}">
+            <button type="submit" class="fac-signout">Sign out</button>
+          </form>
+        {% else %}
+          <a href="{{ logout_url }}">Sign out</a>
+        {% endif %}
+      {% endif %}
+    </div>
+  </header>
+  <main>{% block content %}{% endblock %}</main>
+</body>
+</html>

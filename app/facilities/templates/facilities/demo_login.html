@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo sign-in | {{ college }}</title>
+  <link rel="stylesheet" href="{{ url_for('facilities.static', filename='facilities.css') }}">
+</head>
+<body class="fac-standalone">
+  <main class="fac fac-login">
+    <header class="fac-hero">
+      <span class="fac-pill fac-demo">Local demo</span>
+      <h1>{{ college }}</h1>
+      <p>Choose a role to explore Facilities with sample data.</p>
+    </header>
+    {% if invalid_role %}<p class="fac-notice" role="alert">Choose one of the demo roles.</p>{% endif %}
+    <form method="post" class="fac-card fac-form">
+      <input type="hidden" name="facility_csrf" value="{{ csrf_token() }}">
+      <button name="role" value="student" class="fac-button" type="submit">Continue as student</button>
+      <button name="role" value="manager" class="fac-button secondary" type="submit">Continue as facilities manager</button>
+    </form>
+  </main>
+</body>
+</html>
