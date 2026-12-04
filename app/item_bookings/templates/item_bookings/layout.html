@@ -1,0 +1,18 @@
+{% extends "shared/campus_module.html" %}
+{% set module_id = 'item-booking-content' %}
+{% set requester = can_request|default(request.endpoint == 'item_bookings.create') %}
+{% set manager = is_manager|default(false) %}
+{% block title %}Item Booking | Thapar Smart Campus Portal{% endblock %}
+{% block module_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/item_booking.css') }}">{% endblock %}
+{% block module_class %} item-module{% endblock %}
+{% block module_heading %}Item booking{% endblock %}
+{% block module_intro %}Request campus equipment for your society, event or academic activity. Track reservations and manage shared resources.{% endblock %}
+{% block module_navigation %}
+<nav class="fac-nav" aria-label="Item Booking">
+  {% if requester %}<a href="{{ url_for('item_bookings.create') }}"{% if request.endpoint == 'item_bookings.create' %} aria-current="page"{% endif %}>Request equipment</a>{% endif %}
+  <a href="{{ url_for('item_bookings.index') }}"{% if request.endpoint == 'item_bookings.index' %} aria-current="page"{% endif %}>{{ 'Review requests' if manager else 'My requests' }}</a>
+  <a href="{{ url_for('item_bookings.index') }}#inventory">Equipment inventory</a>
+  {% if manager %}<a href="{{ url_for('facilities.equipment') }}">Manage inventory in Facilities</a>{% endif %}
+</nav>
+{% endblock %}
+{% block module_content %}{% block item_content %}{% endblock %}{% endblock %}

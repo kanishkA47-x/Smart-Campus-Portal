@@ -12,5 +12,8 @@ def campus_theme_context():
         if member and member.organization.is_active:
             role = member.role
     branding = Path(current_app.static_folder) / 'branding'
-    return {'campus_nav_role': role, 'campus_logo': (branding / 'thapar-logo.png').is_file(),
-            'campus_photo': (branding / 'thapar-campus.jpg').is_file()}
+    logo = next((name for name in ('thapar-logo.png', 'tietlogo.jpg') if (branding / name).is_file()), None)
+    photo = next((name for name in ('thapar-campus.jpg', 'thaparphoto.jpg') if (branding / name).is_file()), None)
+    return {'campus_nav_role': role, 'campus_logo': bool(logo), 'campus_photo': bool(photo),
+            'campus_logo_file': 'branding/' + logo if logo else None,
+            'campus_photo_file': 'branding/' + photo if photo else None}
