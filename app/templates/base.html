@@ -4,10 +4,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>{% block title %}Smart Campus Portal{% endblock %}</title>
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/auth.css') }}">
+
+    {% block extra_head %}{% endblock %}
 
     <style>
         .nav-links {
@@ -40,13 +43,12 @@
             margin: 0;
         }
     </style>
-
-    {% block extra_head %}{% endblock %}
 </head>
 
 <body>
 
 <header class="navbar">
+
     <a class="brand" href="{{ url_for('home') }}">
         Smart Campus Portal
     </a>
@@ -55,56 +57,44 @@
     <nav class="nav-links">
 
         <a href="{{ url_for('auth.dashboard') }}">
-            <span class="nav-icon">🏠</span> Dashboard
+            Dashboard
         </a>
 
         <a href="{{ url_for('facilities.rooms') }}">
-            <span class="nav-icon">🏢</span> Facilities
+            Facilities
+        </a>
+
+        <a href="{{ url_for('bookings.index') }}"
+           {% if request.blueprint == 'bookings' %}aria-current="page"{% endif %}>
+            Room Booking
         </a>
 
         <a href="{{ url_for('facilities.equipment') }}">
-            <span class="nav-icon">💻</span> Equipment
+            Equipment
         </a>
 
         <a href="{{ url_for('facilities.maintenance') }}">
-            <span class="nav-icon">🔧</span> Maintenance
+            Maintenance
         </a>
 
         <a href="{{ url_for('permissions.index') }}">
-            <span class="nav-icon">🌙</span> Night Permissions
+            Night Permissions
         </a>
 
         <a href="{{ url_for('auth.account_security') }}">
-            <span class="nav-icon">🔐</span> Account
+            Account Security
         </a>
-
-        <form action="{{ url_for('auth.logout') }}" method="POST">
-            <button class="logout-button" type="submit">
-                Logout
-            </button>
-        </form>
 
     </nav>
     {% endif %}
+
 </header>
 
-<main class="main-container">
-
-    {% with messages = get_flashed_messages(with_categories=true) %}
-        {% for category, message in messages %}
-            <div class="message {{ category }}">
-                {{ message }}
-            </div>
-        {% endfor %}
-    {% endwith %}
-
+<main class="page-content">
     {% block content %}{% endblock %}
-
 </main>
 
-<footer>
-    Smart Campus Resource and Society Management Portal
-</footer>
+{% block scripts %}{% endblock %}
 
 </body>
 </html>

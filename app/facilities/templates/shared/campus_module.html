@@ -1,0 +1,19 @@
+{% extends module_base|default('base.html') %}
+
+{% block extra_head %}
+  {{ super() }}
+  <link rel="stylesheet" href="{{ url_for('facilities.static', filename='facilities.css') }}">
+  {% block module_styles %}{% endblock %}
+{% endblock %}
+
+{% block content %}
+<section class="fac{% block module_class %}{% endblock %}" id="{{ module_id|default('campus-content') }}" tabindex="-1">
+  <header class="fac-hero">
+    {% block module_badge %}{% endblock %}
+    <h1>{% block module_heading %}{% endblock %}</h1>
+    <p>{% block module_intro %}{% endblock %}</p>
+  </header>
+  {% block module_navigation %}{% endblock %}
+  {% block module_content %}{% endblock %}
+</section>
+{% endblock %}

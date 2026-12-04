@@ -1,0 +1,18 @@
+{% extends "shared/campus_module.html" %}
+{% set module_id = "booking-content" %}
+
+{% block title %}Room Booking | Smart Campus Portal{% endblock %}
+{% block module_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/booking.css') }}">{% endblock %}
+{% block module_class %} booking-module{% endblock %}
+{% block module_heading %}Society room booking{% endblock %}
+{% block module_intro %}Find a campus space for your society’s next practice, meeting, or event.{% endblock %}
+
+{% block module_navigation %}
+<nav class="fac-nav" aria-label="Room Booking">
+  <a href="{{ url_for('bookings.index') }}"{% if request.endpoint in ('bookings.index', 'bookings.create') %} aria-current="page"{% endif %}>Find a room</a>
+  <a href="{{ url_for('bookings.requests_list') }}"{% if request.endpoint in ('bookings.requests_list', 'bookings.edit', 'bookings.decision') %} aria-current="page"{% endif %}>{{ 'Review requests' if booking_manager else 'My requests' }}</a>
+  {% if booking_manager %}<a href="{{ url_for('facilities.rooms') }}">Manage rooms in Facilities</a>{% endif %}
+</nav>
+{% endblock %}
+
+{% block module_content %}{% block booking_content %}{% endblock %}{% endblock %}

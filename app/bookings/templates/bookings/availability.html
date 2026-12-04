@@ -1,0 +1,62 @@
+{% extends "bookings/layout.html" %}
+{% from "bookings/_fields.html" import slot_fields %}
+{% from "bookings/_alternatives.html" import suggestions with context %}
+
+{% block booking_content %}
+<div class="fac-heading">
+  <div>
+    <h2>Find a room</h2>
+    <p class="fac-muted">Choose a date, time and group size to check availability.</p>
+  </div>
+  <span class="fac-muted">India Standard Time (IST)</span>
+</div>
+
+<form class="fac-filters booking-search" method="get" action="{{ url_for('bookings.index') }}">
+  {{ slot_fields(form, today) }}
+  {% if preferred %}<input type="hidden" name="room_id" value="{{ preferred.room_id }}">{% endif %}
+  <button class="fac-button" type="submit">Check availability</button>
+</form>
+
+{% if error %}
+  <p class="fac-notice" role="alert">{{ error }}</p>
+{% else %}
+  {{ suggestions(alternatives, preferred=preferred, attendees=form.attendees) }}
+  {% if rooms %}
+    <div class="fac-heading">
+      <h3>{{ available_count }} of {{ rooms|length }} {{ 'room' if rooms|length == 1 else 'rooms' }} available</h3>
+      <span class="fac-muted">Pending and approved requests hold their slots.</span>
+    </div>
+    <ul class="fac-grid booking-rooms">
+      {% for room, reason in rooms %}
+        <li class="fac-card booking-room">
+          <div class="fac-card-top">
+            <span class="fac-muted">{{ room.room_type }}</span>
+            <span class="fac-pill {{ 'fac-maintenance' if reason else 'fac-available' }}">{{ 'Unavailable' if reason else 'Available' }}</span>
+          </div>
+          <h3>{{ room.room_name }}</h3>
+          <p class="fac-muted">{{ room.building }} · {{ 'Ground floor' if room.floor == 0 else 'Floor ' ~ room.floor }}</p>
+          <p class="booking-capacity">{{ room.capacity }} seats</p>
+          <div class="booking-room-actions">
+            {% if reason %}
+              <p class="fac-muted">{{ reason }}</p>
+              <a href="{{ url_for('bookings.index', room_id=room.room_id, **form) }}#booking-alternatives">See alternatives →</a>
+            {% elif booking_requester %}
+              <a href="{{ url_for('bookings.create', room_id=room.room_id, **form) }}">Request this room →</a>
+            {% endif %}
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="fac-notice booking-empty">
+      <h3>No rooms have been added for this organisation</h3>
+      {% if booking_manager %}
+        <p class="fac-muted">Add a room to your shared Facilities roster to make it available here.</p>
+        <a class="fac-button" href="{{ url_for('facilities.room_new') }}">Add a room in Facilities</a>
+      {% else %}
+        <p class="fac-muted">Ask your organisation’s Facilities manager to add rooms to the roster.</p>
+      {% endif %}
+    </div>
+  {% endif %}
+{% endif %}
+{% endblock %}

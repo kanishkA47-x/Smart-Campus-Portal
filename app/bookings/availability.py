@@ -58,6 +58,29 @@ def has_conflict(organization_id, room_id, booking_date, start_time, end_time,
     ).first() is not None
 
 
+def campus_room_availability(organization_id, day, start, end, attendees):
+    """Use the same booking holds and Facilities closures as request submission."""
+    operational = {room_id for (room_id,) in bookable_rooms(organization_id).with_entities(Room.room_id)}
+    held = {room_id for (room_id,) in blocking_bookings(organization_id).filter(
+        Booking.booking_date == day, Booking.start_time < end, Booking.end_time > start,
+    ).with_entities(Booking.room_id)}
+    rooms = Room.query.filter_by(organization_id=organization_id).order_by(
+        Room.building, Room.room_name,
+    ).all()
+    result = []
+    for room in rooms:
+        if room.room_id not in operational:
+            reason = "Inactive room" if not room.is_active else "Under maintenance"
+        elif room.capacity < attendees:
+            reason = f"Too small for {attendees} attendees"
+        elif room.room_id in held:
+            reason = "Held for this time"
+        else:
+            reason = ""
+        result.append((room, reason))
+    return sorted(result, key=lambda item: bool(item[1]))
+
+
 @dataclass(frozen=True)
 class Alternative:
     room: Room
