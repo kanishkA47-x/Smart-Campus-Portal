@@ -1,5 +1,6 @@
 
 from functools import wraps
+from time import time
 
 from flask import (
     render_template,
@@ -133,6 +134,7 @@ def login():
             flash("Enter both email and password.", "error")
             return render_template("auth/login.html"), 400
 
+        authenticated_at = time()
         user = User.query.filter_by(email=email).first()
 
         if user is None or not user.check_password(password):
@@ -141,6 +143,7 @@ def login():
 
         session.clear()
         session["user_id"] = user.user_id
+        session["authenticated_at"] = authenticated_at
 
         memberships = (
             Membership.query

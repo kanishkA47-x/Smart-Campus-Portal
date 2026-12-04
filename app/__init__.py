@@ -26,6 +26,15 @@ def create_app(test_config=None):
     app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///campus_multi_tenant.db"
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
     app.config["GOOGLE_CLIENT_ID"] = os.environ.get("GOOGLE_CLIENT_ID")
+    app.config.from_mapping(
+        PORTAL_PUBLIC_URL=os.environ.get("PORTAL_PUBLIC_URL", ""),
+        SMTP_HOST=os.environ.get("SMTP_HOST", ""),
+        SMTP_PORT=os.environ.get("SMTP_PORT", "587"),
+        SMTP_SECURITY=os.environ.get("SMTP_SECURITY", "starttls"),
+        SMTP_USERNAME=os.environ.get("SMTP_USERNAME", ""),
+        SMTP_PASSWORD=os.environ.get("SMTP_PASSWORD", ""),
+        SMTP_FROM=os.environ.get("SMTP_FROM", ""),
+    )
 
     if test_config is not None:
         app.config.update(test_config)
@@ -34,7 +43,7 @@ def create_app(test_config=None):
 
     # Authentication
     from app.auth import auth_bp
-    from app.auth import routes as auth_routes
+    from app.auth import password_reset, routes as auth_routes
     app.register_blueprint(auth_bp)
 
     # Organisation management

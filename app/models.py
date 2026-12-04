@@ -118,6 +118,19 @@ class User(db.Model):
         return f"<User {self.email}>"
 
 
+class PasswordResetToken(db.Model):
+    """A stored digest of a recovery link, with UTC timestamps."""
+
+    __tablename__ = "password_reset_tokens"
+
+    digest = db.Column(db.String(64), primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.user_id", ondelete="CASCADE"),
+                        nullable=False, index=True)
+    issued_at = db.Column(db.DateTime, nullable=False)
+    expires_at = db.Column(db.DateTime, nullable=False)
+    used_at = db.Column(db.DateTime)
+
+
 # =====================================================
 # 3. MEMBERSHIP MODEL
 # =====================================================
