@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}Account Security | Smart Campus Portal{% endblock %}
+
+{% block content %}
+<section class="auth-card">
+    <h1>Account security</h1>
+    <p class="subtitle">Save a recovery code so you can reset your password if you forget it.</p>
+    {% if error %}<p class="message error" role="alert">{{ error }}</p>{% endif %}
+    {% if code %}
+    <div class="message success" role="status">Your code is ready. Copy it now and keep it somewhere private. It is shown once.</div>
+    <label for="saved-recovery-code">Recovery code</label>
+    <input id="saved-recovery-code" type="text" value="{{ code }}" readonly spellcheck="false" autocomplete="off">
+    <p class="bottom-text"><a href="{{ url_for('auth.dashboard') }}">Back to dashboard</a></p>
+    {% else %}
+    {% if has_code %}
+    <p class="message warning">You already have a recovery code. Generating a new one replaces it.</p>
+    {% endif %}
+    <form method="post" action="{{ url_for('auth.account_security') }}">
+        <input type="hidden" name="form_token" value="{{ form_token }}">
+        <label for="current-password">Current password</label>
+        <input id="current-password" type="password" name="current_password" autocomplete="current-password" required>
+        <button type="submit" class="primary-button">{{ 'Generate a new code' if has_code else 'Generate recovery code' }}</button>
+    </form>
+    {% endif %}
+</section>
+{% endblock %}

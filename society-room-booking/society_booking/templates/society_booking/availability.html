@@ -1,0 +1,47 @@
+{% extends "society_booking/layout.html" %}
+{% from "society_booking/forms.html" import time_fields with context %}
+{% from "society_booking/alternatives.html" import suggestion_panel with context %}
+{% block booking_content %}
+  <div class="sb-heading">
+    <div><h2>Find a room</h2><p class="sb-muted">Check room availability for your date, time and group size.</p></div>
+    <span class="sb-timezone">{{ booking_timezone }}</span>
+  </div>
+  <form method="get" action="{{ url_for('.index') }}" class="sb-search sb-panel">
+    {{ time_fields(filters) }}
+    {% if preferred_id %}<input type="hidden" name="room_id" value="{{ preferred_id }}">{% endif %}
+    <button type="submit" class="sb-button">Check availability</button>
+  </form>
+  {% if error %}
+    <p class="sb-notice sb-error" role="alert">{{ error }}</p>
+  {% elif not booking_actor.societies %}
+    <p class="sb-notice">Your account can browse availability. A society membership is required to submit requests.</p>
+  {% endif %}
+
+  {{ suggestion_panel(alternatives, 'search', attendees=filters.attendees, preferred=preferred_room) }}
+  {% if not error %}
+    <div class="sb-results">
+      <h3>{{ available_count }} {{ 'room' if available_count == 1 else 'rooms' }} available</h3>
+      <p class="sb-muted">A room is reserved once a request is approved.</p>
+    </div>
+    <ul class="sb-grid">
+      {% for room, reason in rooms %}
+        <li class="sb-card">
+          <div class="sb-card-top">
+            <span class="sb-muted">{{ room.location }}</span>
+            <span class="sb-status {{ 'sb-status-unavailable' if reason else 'sb-status-approved' }}">{{ 'Unavailable' if reason else 'Available' }}</span>
+          </div>
+          <h3>{{ room.name }}</h3>
+          <p class="sb-capacity">{{ room.capacity }} seats</p>
+          {% if reason %}
+            <p class="sb-muted">{{ reason }}</p>
+            <a class="sb-room-link" href="{{ url_for('.index', room_id=room.id, **filters) }}#booking-alternatives">See alternatives <span aria-hidden="true">→</span></a>
+          {% elif booking_actor.societies %}
+            <a class="sb-room-link" href="{{ url_for('.new', room_id=room.id, **filters) }}">Request this room <span aria-hidden="true">→</span></a>
+          {% endif %}
+        </li>
+      {% else %}
+        <li class="sb-panel">No rooms are listed in the campus catalog.</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+{% endblock %}

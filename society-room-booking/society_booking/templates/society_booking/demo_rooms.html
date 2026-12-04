@@ -1,0 +1,72 @@
+{% macro room_fields(room, submitted=none) %}
+  <input type="hidden" name="booking_csrf" value="{{ token() }}">
+  <input type="hidden" name="room_id" value="{{ room.id if room else '' }}">
+  <div class="sb-field-grid sb-roster-fields">
+    <label>Room name <input name="name" value="{{ submitted.get('name', '') if submitted else (room.name if room else '') }}" required maxlength="80" placeholder="e.g. Seminar Hall A"></label>
+    <label>Building <input name="building" list="sb-buildings" value="{{ submitted.get('building', '') if submitted else (room.building if room else '') }}" required maxlength="80" placeholder="Choose or enter a building"></label>
+    <label>Room number (optional) <input name="room_number" value="{{ submitted.get('room_number', '') if submitted else (room.room_number if room else '') }}" maxlength="30" placeholder="e.g. E-204"></label>
+    <label>Seats <input name="capacity" type="number" value="{{ submitted.get('capacity', '') if submitted else (room.capacity if room else '') }}" required min="1" max="999999"></label>
+  </div>
+  <label class="sb-checkbox">
+    <input type="checkbox" name="bookable" value="1"{% if (submitted.get('bookable') == '1' if submitted else (room.bookable if room else true)) %} checked{% endif %}>
+    Show as bookable
+  </label>
+  <label>Closure note (optional) <input name="reason" value="{{ submitted.get('reason', '') if submitted else (room.unavailable_reason if room else '') }}" maxlength="160" placeholder="e.g. Closed for projector repairs"></label>
+{% endmacro %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manage Rooms | Society Room Booking</title>
+  <link rel="stylesheet" href="{{ url_for('society_booking.static', filename='booking.css') }}">
+</head>
+<body class="sb-body">
+  <main class="sb sb-roster" id="booking-page">
+    <a href="{{ url_for('society_booking.index') }}">← Room booking</a>
+    <div class="sb-heading">
+      <div><h2>Manage rooms</h2><p class="sb-muted">{{ count }} {{ 'room' if count == 1 else 'rooms' }} across {{ buildings|length }} {{ 'building' if buildings|length == 1 else 'buildings' }} · Demo roster</p></div>
+    </div>
+    {% for message in get_flashed_messages(category_filter=['demo-room-ok']) %}
+      <p class="sb-notice sb-success" role="status">{{ message }}</p>
+    {% endfor %}
+    {% if error %}<p class="sb-notice sb-error" role="alert">{{ error }}</p>{% endif %}
+    <datalist id="sb-buildings">
+      {% for building in buildings %}<option value="{{ building }}"></option>{% endfor %}
+    </datalist>
+    <section class="sb-panel sb-roster-add">
+      <h3>Add a room</h3>
+      <p class="sb-muted">Use an existing building name or enter a new one.</p>
+      <form method="post" class="sb-edit">
+        {{ room_fields(none, form if form and not form.get('room_id') else none) }}
+        <button class="sb-button" type="submit">Add room</button>
+      </form>
+    </section>
+    {% for building, rooms in buildings.items() %}
+      <section class="sb-roster-group" aria-labelledby="sb-building-{{ loop.index }}">
+        <div class="sb-results"><h3 id="sb-building-{{ loop.index }}">{{ building }}</h3>
+          <span class="sb-muted">{{ rooms|length }} {{ 'room' if rooms|length == 1 else 'rooms' }}</span></div>
+        <div class="sb-roster-list">
+          {% for room in rooms %}
+            {% set editing = form and form.get('room_id') == room.id %}
+            <details class="sb-panel"{% if editing %} open{% endif %}>
+              <summary class="sb-roster-summary">
+                <span>
+                  <strong>{{ room.name }}</strong>
+                  <span class="sb-muted">{% if room.room_number %}{{ room.room_number }} · {% endif %}{{ room.capacity }} seats</span>
+                </span>
+                <span class="sb-status {{ 'sb-status-approved' if room.bookable else 'sb-status-unavailable' }}">{{ 'Bookable' if room.bookable else 'Unavailable' }}</span>
+                <span class="sb-roster-edit-label" aria-hidden="true">Edit room</span>
+              </summary>
+              <form method="post" class="sb-edit sb-roster-edit">
+                {{ room_fields(room, form if editing else none) }}
+                <button class="sb-button sb-secondary" type="submit">Save room</button>
+              </form>
+            </details>
+          {% endfor %}
+        </div>
+      </section>
+    {% endfor %}
+  </main>
+</body>
+</html>

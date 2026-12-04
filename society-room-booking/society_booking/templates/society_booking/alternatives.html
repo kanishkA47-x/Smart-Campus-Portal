@@ -1,0 +1,39 @@
+{% macro choice_row(choice, mode, attendees, booking_id) %}
+  {% set fields = choice|booking_alternative_fields %}
+  <li class="sb-alternative">
+    <div>
+      <strong>{{ choice.room.name }}</strong>
+      <p class="sb-muted">{{ choice.room.location }} · {{ choice.room.capacity }} seats</p>
+      <p>{{ (choice.slot.start|booking_local).strftime('%a, %d %b · %H:%M') }}–{{ (choice.slot.end|booking_local).strftime('%H:%M') }}</p>
+    </div>
+    {% if mode == 'draft' %}
+      <button class="sb-button sb-secondary" type="submit" form="sb-booking-form" formnovalidate
+              name="pick_alternative" value="{{ fields|tojson|forceescape }}">Use this option</button>
+    {% elif mode == 'review' %}
+      <a class="sb-button sb-secondary" href="{{ url_for('.edit', booking_id=booking_id, **fields) }}">Use this option</a>
+    {% elif booking_actor.societies %}
+      <a class="sb-button sb-secondary" href="{{ url_for('.new', attendees=attendees, **fields) }}">Request this slot</a>
+    {% endif %}
+  </li>
+{% endmacro %}
+
+{% macro suggestion_panel(alternatives, mode, attendees=none, booking_id=none, preferred=none) %}
+  {% if alternatives is not none %}
+    <section class="sb-panel sb-alternatives" id="booking-alternatives" aria-labelledby="sb-alternatives-heading">
+      <h3 id="sb-alternatives-heading">{{ 'Alternatives for ' ~ preferred.name if preferred else 'Booking alternatives' }}</h3>
+      {% if alternatives.same_time or alternatives.later_times %}
+        <p class="sb-muted">These options fit your group. Availability is confirmed at approval.</p>
+      {% else %}
+        <p class="sb-muted">No rooms fit this slot, and no later options were found in the next three days of the search. Try another date, a shorter slot, or a different group size.</p>
+      {% endif %}
+      {% if alternatives.same_time %}
+        <h4>Other rooms at the same time</h4>
+        <ul>{% for choice in alternatives.same_time %}{{ choice_row(choice, mode, attendees, booking_id) }}{% endfor %}</ul>
+      {% endif %}
+      {% if alternatives.later_times %}
+        <h4>Later slots of the same length</h4>
+        <ul>{% for choice in alternatives.later_times %}{{ choice_row(choice, mode, attendees, booking_id) }}{% endfor %}</ul>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endmacro %}

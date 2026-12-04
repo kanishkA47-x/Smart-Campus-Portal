@@ -1,0 +1,105 @@
+.fac-standalone { margin: 0; background: #f5f6ef; }
+.fac, .fac-shell, .fac-skip {
+  --fac-ink: #182c24;
+  --fac-muted: #4e6157;
+  --fac-green: #244e3e;
+  --fac-line: #d7dfd4;
+  color: var(--fac-ink);
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+.fac, .fac *, .fac-shell, .fac-shell * { box-sizing: border-box; }
+.fac a, .fac-shell a { color: var(--fac-green); text-underline-offset: .2em; }
+.fac :focus-visible, .fac-shell :focus-visible, .fac-skip:focus-visible { outline: 3px solid #216752; outline-offset: 3px; }
+.fac :is(h1, h2, h3, h4, p, dl, dd) { margin: 0; }
+.fac :is(h1, h2, h3) { line-height: 1.12; overflow-wrap: anywhere; }
+.fac h2 { font-size: clamp(1.5rem, 3vw, 2rem); letter-spacing: -.04em; }
+.fac h3 { font-size: 1.2rem; letter-spacing: -.015em; }
+.fac h4 { font-size: .87rem; }
+.fac :is(p, dt, dd) { overflow-wrap: anywhere; }
+.fac-skip { position: absolute; z-index: 2; padding: 10px; background: white; transform: translateY(-130%); }
+.fac-skip:focus { transform: none; }
+.fac-shell { background: white; border-bottom: 1px solid var(--fac-line); }
+.fac-shell-inner, .fac { width: min(1200px, calc(100% - 48px)); margin-inline: auto; }
+.fac-shell-inner, .fac-shell nav, .fac-nav, .fac-actions { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.fac-shell-inner { min-height: 62px; padding-block: 10px; }
+.fac-shell-inner nav { flex: 1; }
+.fac-shell a, .fac-signout { font-size: .9rem; }
+.fac-signout { font-family: inherit; color: var(--fac-green); background: transparent; border: 0; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+.fac-shell [aria-current="page"] { font-weight: 700; }
+.fac { padding-block: 26px 56px; }
+.fac .fac-hero {
+  padding: clamp(26px, 5vw, 55px);
+  color: white;
+  border-radius: 16px;
+  background: #15362c linear-gradient(90deg, #15362c 10%, #15362cee 45%, #15362c62 100%);
+  background-image: linear-gradient(90deg, #15362c 10%, #15362cfa 43%, #15362c62 100%), url("campus.jpg");
+  background-size: cover;
+  background-position: center, right 50%;
+}
+.fac h1 { color: white; font-size: clamp(2rem, 5vw, 3.65rem); letter-spacing: -.055em; }
+.fac .fac-hero p { margin-top: 10px; max-width: 42ch; color: #ecf5ed; }
+.fac .fac-demo { margin-bottom: 10px; color: #d6edc8; background: #244e3e; }
+.fac-nav { gap: 6px; margin-block: 14px 21px; padding: 4px; border: 1px solid var(--fac-line); border-radius: 9px; background: #fff; }
+.fac-nav a { padding: 8px 12px; border-radius: 6px; text-decoration: none; font-weight: 650; }
+.fac-nav [aria-current="page"] { color: white; background: var(--fac-green); }
+.fac-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-block: 20px 12px; }
+.fac-heading p { margin-top: 4px; }
+.fac .fac-muted { color: var(--fac-muted); font-size: .9rem; }
+.fac .fac-stats, .fac-grid { display: grid; gap: 12px; }
+.fac .fac-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.fac-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.fac-card, .fac-filters, .fac-stats > div, .fac .fac-notice { border: 1px solid var(--fac-line); border-radius: 12px; background: white; padding: 16px; }
+.fac-stats > div { display: flex; flex-direction: column-reverse; }
+.fac-stats dt { font-size: .83rem; color: var(--fac-muted); }
+.fac-stats dd { font-size: 1.7rem; font-weight: 760; }
+.fac-card p + p, .fac-card h3 + p, .fac-card p + h3 { margin-top: 5px; }
+.fac-card-top { display: flex; align-items: center; gap: 8px; justify-content: space-between; flex-wrap: wrap; margin-bottom: 8px; }
+.fac-pill { display: inline-block; padding: 3px 8px; border-radius: 100px; background: #e9eeee; color: #384b50; font-size: .76rem; font-weight: 700; }
+.fac-available, .fac-resolved { background: #e4f1e4; color: #204d36; }
+.fac-maintenance, .fac-in_progress, .fac-reported { background: #fff1d6; color: #67420d; }
+.fac .fac-facts { margin-block: 12px; padding: 7px 10px; border-radius: 8px; background: #f1f5ef; }
+.fac-facts > div, .fac-equipment > div { display: flex; justify-content: space-between; gap: 10px; padding-block: 4px; font-size: .87rem; }
+.fac-facts dd, .fac-equipment dd { text-align: right; font-weight: 640; }
+.fac .fac-note { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--fac-line); }
+.fac .fac-results { margin-block: 12px 8px; }
+.fac .fac-notice { margin-block: 10px; }
+.fac .fac-notice[role="alert"] { border-color: #b3645c; }
+.fac .fac-section { margin-top: 12px; }
+.fac-form, .fac-filters { display: grid; gap: 12px; align-items: end; }
+.fac-form { max-width: 620px; }
+.fac details .fac-form, .fac .fac-login-form { margin-top: 12px; }
+.fac-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.fac label { display: grid; gap: 5px; font-size: .86rem; font-weight: 650; }
+.fac :is(input:not([type="checkbox"], [type="hidden"]), select, textarea) {
+  min-width: 0; width: 100%; min-height: 42px; padding: 7px 9px;
+  border: 1px solid #9aada0; border-radius: 7px;
+  background: white; color: var(--fac-ink); font: inherit;
+}
+.fac .fac-check { display: flex; align-items: center; min-height: 42px; }
+.fac input[type="checkbox"] { accent-color: var(--fac-green); }
+.fac .fac-button {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 42px;
+  width: fit-content; padding: 8px 13px; border: 1px solid var(--fac-green); border-radius: 7px;
+  color: #fff; background: var(--fac-green); font: inherit; font-size: .9rem; font-weight: 700;
+  text-decoration: none; cursor: pointer;
+}
+.fac .fac-button:hover { background: #163a2c; }
+.fac .fac-button.secondary { color: var(--fac-green); background: white; }
+.fac .fac-button.secondary:hover { background: #f1f5ef; }
+.fac .fac-button.danger { color: #762824; background: #fcf1ee; border-color: #b3645c; }
+.fac summary { cursor: pointer; font-weight: 690; }
+.fac-login { max-width: 540px; margin-top: 5vh; }
+.fac-login .fac-form { margin-top: 14px; }
+.fac-login .fac-button { width: 100%; }
+
+@media (max-width: 880px) {
+  .fac-grid, .fac-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 550px) {
+  .fac-shell-inner, .fac { width: calc(100% - 24px); }
+  .fac .fac-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fac-grid, .fac-filters { grid-template-columns: 1fr; }
+  .fac-shell-inner { gap: 8px 12px; }
+  .fac-shell-inner nav { order: 1; flex-basis: 100%; }
+  .fac .fac-hero { background-position: center, 61% center; }
+}

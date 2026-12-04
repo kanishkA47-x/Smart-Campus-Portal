@@ -1,0 +1,19 @@
+{% macro slot_fields(form, today) %}
+  <label for="booking_date">Booking date
+    <input type="date" name="booking_date" id="booking_date" min="{{ today }}" value="{{ form.get('booking_date', '') }}" required>
+  </label>
+  <label for="start_time">Start time
+    <input type="time" name="start_time" id="start_time" step="any" value="{{ form.get('start_time', '') }}" required>
+  </label>
+  <label for="end_time">End time
+    <input type="time" name="end_time" id="end_time" step="any" value="{{ form.get('end_time', '') }}" required>
+  </label>
+  <label for="attendees">Number of attendees
+    <input type="number" name="attendees" id="attendees" min="1" value="{{ form.get('attendees', '') }}" required>
+  </label>
+{% endmacro %}
+
+{% macro booking_tokens(booking) %}
+  <input type="hidden" name="booking_csrf" value="{{ booking_csrf }}">
+  {% if booking %}<input type="hidden" name="revision" value="{{ booking_revision(booking) }}">{% endif %}
+{% endmacro %}

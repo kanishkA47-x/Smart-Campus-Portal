@@ -1,0 +1,288 @@
+{% extends "base.html" %}
+
+{% block title %}Night Permissions | Smart Campus Portal{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+
+    <section class="dashboard-welcome">
+        <h1>Night Permissions</h1>
+        <p>Apply for, review and manage hostel night permission requests.</p>
+    </section>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <p class="flash-message {{ category }}">{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    {% if role in ["student", "society_rep"] %}
+
+        <section class="dashboard-card">
+            <h2>Apply for Night Permission</h2>
+            <p>Submit a night-out request and track its approval status.</p>
+            <a class="btn-primary" href="{{ url_for('permissions.apply') }}">
+                Apply for Permission
+            </a>
+        </section>
+
+        <section class="dashboard-card">
+            <h2>My Permission Requests</h2>
+            <p>View your applications, approval status and exit verification codes.</p>
+
+            {% if permissions %}
+                <div class="table-responsive">
+                    <table class="booking-table">
+                        <thead>
+                            <tr>
+                                <th>Request ID</th>
+                                <th>Destination</th>
+                                <th>Reason</th>
+                                <th>Planned Exit</th>
+                                <th>Expected Return</th>
+                                <th>Status</th>
+                                <th>Verification Code</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for p in permissions %}
+                                <tr>
+                                    <td>#{{ p.permission_id }}</td>
+                                    <td>{{ p.destination }}</td>
+                                    <td>{{ p.reason }}</td>
+                                    <td>{{ p.planned_exit.strftime('%d %b %Y, %I:%M %p') }}</td>
+                                    <td>{{ p.expected_return.strftime('%d %b %Y, %I:%M %p') }}</td>
+
+                                    <td>
+                                        <strong class="status-{{ p.status|lower }}">
+                                            {{ p.status }}
+                                        </strong>
+
+                                        {% if p.rejection_reason %}
+                                            <p class="small-text">
+                                                Reason: {{ p.rejection_reason }}
+                                            </p>
+                                        {% endif %}
+
+                                        {% if p.returned_late %}
+                                            <p class="small-text">Returned late</p>
+                                        {% endif %}
+                                    </td>
+
+                                    <td>
+                                        {% if p.status == "APPROVED" and p.verification_code %}
+                                            <strong>{{ p.verification_code }}</strong>
+                                            <p class="small-text">Show security at exit.</p>
+                                        {% elif p.status == "OUT" %}
+                                            Exit verified
+                                        {% elif p.status == "RETURNED" %}
+                                            Completed
+                                        {% else %}
+                                            —
+                                        {% endif %}
+                                    </td>
+
+                                    <td>
+                                        {% if p.status in ["PENDING", "APPROVED"] %}
+                                            <form method="POST"
+                                                  action="{{ url_for('permissions.cancel', permission_id=p.permission_id) }}"
+                                                  onsubmit="return confirm('Cancel this permission request?');">
+                                                <button type="submit" class="btn-danger">
+                                                    Cancel
+                                                </button>
+                                            </form>
+                                        {% else %}
+                                            —
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p>No night permission requests found. Apply for your first permission above.</p>
+            {% endif %}
+        </section>
+
+    {% elif role in ["authority", "org_admin"] %}
+
+        <section class="dashboard-card">
+            <h2>Organisation Permission Requests</h2>
+            <p>Review student requests and approve or reject pending applications.</p>
+
+            {% if permissions %}
+                <div class="table-responsive">
+                    <table class="booking-table">
+                        <thead>
+                            <tr>
+                                <th>Request ID</th>
+                                <th>Membership ID</th>
+                                <th>Destination</th>
+                                <th>Reason</th>
+                                <th>Guardian Contact</th>
+                                <th>Planned Exit</th>
+                                <th>Expected Return</th>
+                                <th>Status</th>
+                                <th>Review</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for p in permissions %}
+                                <tr>
+                                    <td>#{{ p.permission_id }}</td>
+                                    <td>{{ p.membership_id }}</td>
+                                    <td>{{ p.destination }}</td>
+                                    <td>{{ p.reason }}</td>
+                                    <td>{{ p.guardian_contact }}</td>
+                                    <td>{{ p.planned_exit.strftime('%d %b %Y, %I:%M %p') }}</td>
+                                    <td>{{ p.expected_return.strftime('%d %b %Y, %I:%M %p') }}</td>
+
+                                    <td>
+                                        <strong class="status-{{ p.status|lower }}">
+                                            {{ p.status }}
+                                        </strong>
+
+                                        {% if p.rejection_reason %}
+                                            <p class="small-text">{{ p.rejection_reason }}</p>
+                                        {% endif %}
+                                    </td>
+
+                                    <td>
+                                        {% if p.status == "PENDING" %}
+                                            <form method="POST"
+                                                  action="{{ url_for('permissions.decision', permission_id=p.permission_id) }}">
+                                                <button type="submit"
+                                                        name="action"
+                                                        value="approve"
+                                                        class="btn-primary">
+                                                    Approve
+                                                </button>
+                                            </form>
+
+                                            <form method="POST"
+                                                  action="{{ url_for('permissions.decision', permission_id=p.permission_id) }}">
+                                                <input type="text"
+                                                       name="rejection_reason"
+                                                       placeholder="Reason for rejection"
+                                                       maxlength="300"
+                                                       required>
+
+                                                <button type="submit"
+                                                        name="action"
+                                                        value="reject"
+                                                        class="btn-danger">
+                                                    Reject
+                                                </button>
+                                            </form>
+                                        {% else %}
+                                            Reviewed / closed
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p>No permission requests found. New student applications will appear here.</p>
+            {% endif %}
+        </section>
+
+    {% elif role == "security_guard" %}
+
+        <section class="dashboard-card">
+            <h2>Security Verification</h2>
+            <p>Verify approved student exits and record student returns.</p>
+
+            <h3>Verify Student Exit</h3>
+
+            <form method="POST"
+                  action="{{ url_for('permissions.verify_exit') }}">
+
+                <input type="number"
+                       name="permission_id"
+                       placeholder="Permission ID"
+                       min="1"
+                       required>
+
+                <input type="text"
+                       name="verification_code"
+                       placeholder="Six-digit verification code"
+                       minlength="6"
+                       maxlength="6"
+                       pattern="[0-9]{6}"
+                       required>
+
+                <button type="submit" class="btn-primary">
+                    Verify Exit
+                </button>
+            </form>
+        </section>
+
+        <section class="dashboard-card">
+            <h2>Approved and Outside Students</h2>
+
+            {% if permissions %}
+                <div class="table-responsive">
+                    <table class="booking-table">
+                        <thead>
+                            <tr>
+                                <th>Permission ID</th>
+                                <th>Membership ID</th>
+                                <th>Destination</th>
+                                <th>Planned Exit</th>
+                                <th>Expected Return</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for p in permissions %}
+                                <tr>
+                                    <td>#{{ p.permission_id }}</td>
+                                    <td>{{ p.membership_id }}</td>
+                                    <td>{{ p.destination }}</td>
+                                    <td>{{ p.planned_exit.strftime('%d %b %Y, %I:%M %p') }}</td>
+                                    <td>{{ p.expected_return.strftime('%d %b %Y, %I:%M %p') }}</td>
+
+                                    <td>
+                                        <strong class="status-{{ p.status|lower }}">
+                                            {{ p.status }}
+                                        </strong>
+                                    </td>
+
+                                    <td>
+                                        {% if p.status == "OUT" %}
+                                            <form method="POST"
+                                                  action="{{ url_for('permissions.verify_return') }}">
+                                                <input type="hidden"
+                                                       name="permission_id"
+                                                       value="{{ p.permission_id }}">
+
+                                                <button type="submit" class="btn-primary">
+                                                    Record Return
+                                                </button>
+                                            </form>
+                                        {% else %}
+                                            Awaiting exit
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p>No active permissions found.</p>
+            {% endif %}
+        </section>
+
+    {% endif %}
+
+</div>
+{% endblock %}

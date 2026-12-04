@@ -1,0 +1,72 @@
+{% extends "bookings/layout.html" %}
+{% from "bookings/_fields.html" import booking_tokens with context %}
+
+{% block booking_content %}
+<div class="fac-heading">
+  <div>
+    <h2>{{ 'Review requests' if booking_manager else 'My requests' }}</h2>
+    <p class="fac-muted">{{ 'Review and manage room requests for your organisation.' if booking_manager else 'Track your booking status and read any review notes.' }}</p>
+  </div>
+  {% if booking_requester %}<a class="fac-button" href="{{ url_for('bookings.index') }}">Find a room</a>{% endif %}
+</div>
+<form class="fac-filters booking-status-filter" method="get" action="{{ url_for('bookings.requests_list') }}">
+  <label for="booking-status">Status
+    <select name="status" id="booking-status">
+      <option value="">All requests</option>
+      {% for status in statuses %}
+        <option value="{{ status }}"{% if status == selected_status %} selected{% endif %}>{{ status|capitalize }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button class="fac-button" type="submit">Filter requests</button>
+</form>
+
+{% if bookings %}
+  <ul class="booking-requests">
+    {% for booking in bookings %}
+      {% set room = rooms.get(booking.room_id) %}
+      <li class="fac-card booking-request">
+        <div>
+          <div class="fac-card-top">
+            <span class="fac-muted">{{ booking.booking_date.strftime('%d %b %Y') }} · {{ booking.start_time.strftime('%H:%M') }}–{{ booking.end_time.strftime('%H:%M') }} IST</span>
+            <span class="fac-pill {{ {'APPROVED':'fac-available', 'PENDING':'fac-reported', 'REJECTED':'booking-rejected'}.get(booking.status, '') }}">{{ booking.status|capitalize }}</span>
+          </div>
+          <h3>{{ booking.purpose }}</h3>
+          <p class="fac-muted">{{ room.room_name ~ ' · ' ~ room.building if room else 'Room #' ~ booking.room_id }} · {{ booking.attendees }} attendees</p>
+          {% if booking.rejection_reason %}<p class="fac-note">Review note · {{ booking.rejection_reason }}</p>{% endif %}
+        </div>
+        <div class="booking-request-controls">
+          {% if can_edit_booking(booking) %}
+            <a class="fac-button secondary" href="{{ url_for('bookings.edit', booking_id=booking.booking_id) }}">Edit booking</a>
+          {% endif %}
+          {% if booking_manager and booking.status == 'PENDING' %}
+            <details class="booking-review">
+              <summary>Review decision</summary>
+              <form class="fac-form" method="post" action="{{ url_for('bookings.decision', booking_id=booking.booking_id) }}">
+                {{ booking_tokens(booking) }}
+                <label>Rejection reason (required to reject)
+                  <input type="text" name="rejection_reason" maxlength="300">
+                </label>
+                <div class="fac-actions">
+                  <button class="fac-button" type="submit" name="action" value="APPROVE">Approve</button>
+                  <button class="fac-button danger" type="submit" name="action" value="REJECT">Reject</button>
+                </div>
+              </form>
+            </details>
+          {% elif booking.membership_id == membership.membership_id and booking.status in ('PENDING', 'APPROVED') %}
+            <form method="post" action="{{ url_for('bookings.cancel', booking_id=booking.booking_id) }}">
+              {{ booking_tokens(booking) }}
+              <button class="fac-button secondary" type="submit">Cancel request</button>
+            </form>
+          {% endif %}
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <div class="fac-notice booking-empty">
+    <h3>{{ 'No requests match this status' if selected_status in statuses else 'No room requests yet' }}</h3>
+    {% if booking_requester %}<p class="fac-muted">Search for a room to submit your first request.</p>{% endif %}
+  </div>
+{% endif %}
+{% endblock %}

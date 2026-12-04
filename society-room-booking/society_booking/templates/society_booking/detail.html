@@ -1,0 +1,48 @@
+{% extends "society_booking/layout.html" %}
+{% from "society_booking/forms.html" import status, token with context %}
+{% from "society_booking/alternatives.html" import suggestion_panel with context %}
+{% block booking_content %}
+  {% if error %}<p class="sb-notice sb-error" role="alert">{{ error }}</p>{% endif %}
+  <div class="sb-heading">
+    <div>
+      <a href="{{ url_for('.review_queue') if booking_actor.is_admin else url_for('.my_requests') }}">← {{ 'Review requests' if booking_actor.is_admin else 'My requests' }}</a>
+      <h2>{{ booking.details.title }}</h2>
+    </div>
+    {{ status(booking.status.value) }}
+  </div>
+  {{ suggestion_panel(alternatives, 'review', booking_id=booking.id) }}
+  <div class="sb-detail-grid">
+    <article class="sb-panel sb-detail">
+      <h3>Booking details</h3>
+      <dl>
+        <div><dt>Room</dt><dd>{{ room.name if room else 'Room ' ~ booking.details.room_id }}{% if room %} · {{ room.location }}{% endif %}</dd></div>
+        <div><dt>Date and time</dt><dd>{{ (booking.details.slot.start|booking_local).strftime('%d %b %Y · %H:%M') }}–{{ (booking.details.slot.end|booking_local).strftime('%H:%M') }}<br><span class="sb-muted">{{ booking_timezone }}</span></dd></div>
+        <div><dt>Society</dt><dd>{{ booking.society.name }}</dd></div>
+        {% if booking_actor.is_admin %}<div><dt>Submitted by</dt><dd>{{ booking.requester_name }}</dd></div>{% endif %}
+        <div><dt>Attendees</dt><dd>{{ booking.details.attendees }}</dd></div>
+        {% if booking.details.notes %}<div><dt>Special requests</dt><dd class="sb-preline">{{ booking.details.notes }}</dd></div>{% endif %}
+        {% if booking.review_note %}<div><dt>Review note</dt><dd class="sb-preline">{{ booking.review_note }}</dd></div>{% endif %}
+      </dl>
+      {% if can_edit %}<a class="sb-button sb-secondary" href="{{ url_for('.edit', booking_id=booking.id) }}">Edit request</a>{% endif %}
+    </article>
+    {% if (booking_actor.is_admin and booking.status == booking_statuses.PENDING) or can_cancel %}
+      <aside class="sb-panel sb-decision">
+        <h3>{{ 'Review actions' if booking_actor.is_admin else 'Manage request' }}</h3>
+        <form action="{{ url_for('.decide', booking_id=booking.id) }}" method="post">
+          {{ token() }}
+          <input type="hidden" name="version" value="{{ decision.get('version', '') if decision else booking.version }}">
+          {% if booking_actor.is_admin %}
+            <label>Decision note <textarea name="note" rows="3" maxlength="400" placeholder="A reason is required when rejecting.">{{ decision.get('note', '') if decision else '' }}</textarea></label>
+          {% endif %}
+          <div class="sb-actions">
+            {% if booking_actor.is_admin and booking.status == booking_statuses.PENDING %}
+              <button class="sb-button" name="action" value="approve" type="submit">Approve</button>
+              <button class="sb-button sb-danger" name="action" value="reject" type="submit">Reject</button>
+            {% endif %}
+            {% if can_cancel %}<button class="sb-button sb-secondary" name="action" value="cancel" type="submit">Cancel request</button>{% endif %}
+          </div>
+        </form>
+      </aside>
+    {% endif %}
+  </div>
+{% endblock %}

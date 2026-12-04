@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Society Room Booking Demo</title>
+  <link rel="stylesheet" href="{{ url_for('society_booking.static', filename='booking.css') }}">
+</head>
+<body class="sb-body">
+  <main class="sb sb-login">
+    <header class="sb-hero"><span class="sb-demo">Local demo</span><h1>Society room booking</h1><p>Choose a role to try the booking workflow.</p></header>
+    <form action="{{ url_for('demo_login') }}" method="post" class="sb-panel sb-edit">
+      <input type="hidden" name="booking_csrf" value="{{ token() }}">
+      <button type="submit" class="sb-button" name="role" value="student">Continue as student</button>
+      <button type="submit" class="sb-button sb-secondary" name="role" value="admin">Continue as administrator</button>
+    </form>
+  </main>
+</body>
+</html>

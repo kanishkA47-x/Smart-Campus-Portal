@@ -1,0 +1,24 @@
+.accounts-module .accounts-stats { margin-block: 12px 22px; }
+.accounts-module .accounts-filters { grid-template-columns: minmax(180px, 2fr) minmax(140px, 1fr) auto auto; }
+.accounts-module .accounts-table-card { margin-top: 14px; padding: 0; overflow: hidden; }
+.accounts-result { padding: 13px 16px; border-bottom: 1px solid var(--fac-line); }
+.accounts-table-scroll { overflow-x: auto; }
+.accounts-table { width: 100%; border-collapse: collapse; text-align: left; font-size: .9rem; }
+.accounts-table th { background: #f1f5ef; color: var(--fac-muted); font-size: .78rem; font-weight: 750; }
+.accounts-table :is(th, td) { padding: 13px 16px; vertical-align: middle; border-bottom: 1px solid var(--fac-line); }
+.accounts-table tbody tr:last-child td { border-bottom: 0; }
+.accounts-person { display: flex; align-items: center; gap: 10px; min-width: 210px; }
+.accounts-avatar { display: grid; place-items: center; flex: 0 0 36px; height: 36px; border-radius: 50%; background: #e4eee7; color: #244e3e; font-weight: 750; }
+.accounts-email { overflow-wrap: anywhere; }
+.accounts-change { display: flex; align-items: center; gap: 8px; min-width: 250px; }
+.accounts-change select { min-width: 145px; }
+.accounts-change button { white-space: nowrap; flex-shrink: 0; }
+.accounts-locked { font-size: .82rem; }
+.role-org_admin { background: #e2e8fa; color: #233976; }
+.role-student { background: #e4f1e4; color: #204d36; }
+.role-authority { background: #fff1d6; color: #67420d; }
+.role-security_guard { background: #e1edf9; color: #244a78; }
+.role-society_rep { background: #f0e8fa; color: #66428b; }
+.accounts-module .accounts-footnote { margin-top: 12px; }
+@media(max-width: 700px) { .accounts-module .accounts-filters { grid-template-columns: 1fr 1fr; } .accounts-module .accounts-stats { grid-template-columns: 1fr 1fr; } }
+@media(max-width: 450px) { .accounts-module .accounts-filters { grid-template-columns: 1fr; } }

@@ -1,0 +1,24 @@
+{% extends parent_template %}
+{% block content %}
+  <section class="fac" id="fac-content" tabindex="-1">
+    <header class="fac-hero">
+      {% if facility_demo %}<span class="fac-pill fac-demo">Demo data · {{ fac_user.name }}</span>{% endif %}
+      <h1>Facilities &amp; resources</h1>
+      <p>Find rooms, check equipment and see the latest maintenance updates.</p>
+    </header>
+
+    <nav class="fac-nav" aria-label="Facilities">
+      {% for endpoint, label, route_prefix in
+          [('facilities.rooms', 'Rooms', 'facilities.room'),
+           ('facilities.equipment', 'Equipment', 'facilities.equipment'),
+           ('facilities.maintenance', 'Maintenance', 'facilities.maintenance')] %}
+        <a href="{{ url_for(endpoint) }}"{% if request.endpoint.startswith(route_prefix) %} aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+      <p class="fac-notice" {% if category == 'error' %}role="alert"{% else %}role="status"{% endif %}>{{ message }}</p>
+    {% endfor %}
+    {% block facility_content %}{% endblock %}
+  </section>
+{% endblock %}

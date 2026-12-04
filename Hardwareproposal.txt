@@ -1,0 +1,2 @@
+Possible Hardware:
+Sensors at doorways for checking availability of the room in real time and be updated on the server with a security gate type of thing where one can log entry and exit.

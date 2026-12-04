@@ -1,0 +1,171 @@
+
+{% extends "base.html" %}
+
+{% block title %}Dashboard | Smart Campus Portal{% endblock %}
+
+{% block content %}
+
+<style>
+    .dashboard { max-width:1200px; margin:0 auto; padding:24px; }
+    .dashboard-welcome { padding:28px; border-radius:14px; background:var(--card-bg, #fff); border:1px solid #ddd; margin-bottom:28px; }
+    .dashboard-welcome h1 { margin-top:0; }
+    .organization-code { display:inline-block; margin-top:10px; padding:6px 12px; border-radius:7px; background:#e9eef8; color:#263b63; font-weight:700; }
+    .dashboard-section { margin-bottom:30px; }
+    .dashboard-section h2 { margin-bottom:16px; }
+    .dashboard-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:18px; }
+    .dashboard-info-card, .service-card { padding:22px; border-radius:12px; border:1px solid #ddd; background:var(--card-bg, #fff); }
+    .dashboard-info-card h3, .service-card h3 { margin-top:0; }
+    .service-icon { font-size:30px; margin-bottom:12px; }
+    .service-card p { color:#777; min-height:48px; }
+    .service-status { display:inline-block; padding:5px 10px; border-radius:20px; font-size:12px; font-weight:700; margin:5px 0 12px; }
+    .status-active { background:#d9f5e3; color:#176b39; }
+    .service-link { display:block; color:#284b83; font-weight:700; text-decoration:none; margin-top:10px; }
+    .service-link:hover { text-decoration:underline; }
+    @media(max-width:600px) { .dashboard { padding:12px; } }
+</style>
+
+<div class="dashboard">
+
+    <section class="dashboard-welcome">
+        <h1>Hello, {{ user.name }}!</h1>
+        <p>
+            Welcome to {{ organization.name }}'s Smart Campus Portal.
+            Manage campus facilities and access your campus services.
+        </p>
+        <span class="organization-code">{{ "THAPAR" if config.SINGLE_CAMPUS else organization.code }}</span>
+    </section>
+
+    <section class="dashboard-section">
+        <h2>Account Overview</h2>
+
+        <div class="dashboard-grid">
+
+            <div class="dashboard-info-card">
+                <h3>{{ "Campus" if config.SINGLE_CAMPUS else "Organisation" }}</h3>
+                <p>{{ organization.name }}</p>
+            </div>
+
+            <div class="dashboard-info-card">
+                <h3>Your Role</h3>
+                <p>{{ membership.role.replace('_', ' ').title() }}</p>
+            </div>
+
+            <div class="dashboard-info-card">
+                <h3>Account Email</h3>
+                <p>{{ user.email }}</p>
+            </div>
+
+        </div>
+    </section>
+
+    <section class="dashboard-section">
+        <h2>Campus Services</h2>
+
+        <div class="dashboard-grid">
+
+            <div class="service-card">
+                <div class="service-icon">🏢</div>
+                <h3>Facilities</h3>
+                <p>Explore campus rooms and available facilities.</p>
+                <span class="service-status status-active">Available</span>
+                <a href="{{ url_for('facilities.rooms') }}" class="service-link">
+                    Open Facilities →
+                </a>
+            </div>
+
+            <div class="service-card">
+                <div class="service-icon">📅</div>
+                <h3>Room Booking</h3>
+                <p>Request rooms for society events, meetings and activities.</p>
+                <span class="service-status status-active">Available</span>
+                <a href="{{ url_for('bookings.index') }}" class="service-link">
+                    Open Room Booking →
+                </a>
+            </div>
+
+            <div class="service-card">
+                <div class="service-icon">📦</div>
+                <h3>Item Booking</h3>
+                <p>Request campus equipment and track your item bookings.</p>
+                <span class="service-status status-active">Available</span>
+                <a href="{{ url_for('item_bookings.index') }}" class="service-link">
+                    Open Item Booking →
+                </a>
+            </div>
+
+            <div class="service-card">
+                <div class="service-icon">🌙</div>
+                <h3>Night Permissions</h3>
+                <p>Apply for hostel night permissions, review requests and verify student exits and returns.</p>
+                <span class="service-status status-active">Available</span>
+                <a href="{{ url_for('permissions.index') }}" class="service-link">
+                    Open Night Permissions →
+                </a>
+            </div>
+
+            <div class="service-card">
+                <div class="service-icon">🛠️</div>
+                <h3>Maintenance</h3>
+                <p>Report and manage maintenance issues across campus.</p>
+                <span class="service-status status-active">Available</span>
+                <a href="{{ url_for('facilities.maintenance') }}" class="service-link">
+                    Open Maintenance →
+                </a>
+            </div>
+
+            <div class="service-card">
+                <div class="service-icon">🎒</div>
+                <h3>Equipment Inventory</h3>
+                <p>View campus equipment stock and availability.</p>
+                <span class="service-status status-active">Available</span>
+                <a href="{{ url_for('facilities.equipment') }}" class="service-link">
+                    Open Equipment Inventory →
+                </a>
+            </div>
+
+        </div>
+    </section>
+
+    {% if membership.role in ["authority", "org_admin"] %}
+    <section class="dashboard-section">
+        <h2>Administration</h2>
+        <div class="dashboard-grid">
+
+            {% if config.SINGLE_CAMPUS and membership.role == 'org_admin' %}
+            <div class="service-card">
+                <div class="service-icon">👥</div>
+                <h3>Manage Accounts</h3>
+                <p>View registered users and assign student, admin or staff access.</p>
+                <a class="service-link" href="{{ url_for('auth.manage_accounts') }}">Manage Accounts →</a>
+            </div>
+            {% endif %}
+
+            <div class="service-card">
+                <div class="service-icon">📊</div>
+                <h3>Smart Campus Analytics</h3>
+                <p>Campus usage insights and organisation-wide reports.</p>
+                <span class="service-status">Coming later</span>
+            </div>
+
+            <div class="service-card">
+                <div class="service-icon">⚡</div>
+                <h3>Smart Energy Monitoring</h3>
+                <p>Monitor campus energy consumption and efficiency.</p>
+                <span class="service-status">Coming later</span>
+            </div>
+
+        </div>
+    </section>
+    {% endif %}
+
+    {% if not config.SINGLE_CAMPUS %}
+    <div class="dashboard-actions">
+        <form action="{{ url_for('auth.select_organization') }}" method="GET">
+            <button class="secondary-button" type="submit">Switch Organisation</button>
+        </form>
+    </div>
+    {% endif %}
+
+</div>
+
+{% endblock %}

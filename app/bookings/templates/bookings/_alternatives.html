@@ -1,0 +1,37 @@
+{% macro options(title, choices, form_id, attendees) %}
+  {% if choices %}
+    <h3>{{ title }}</h3>
+    <ul class="booking-options">
+      {% for choice in choices %}
+        <li>
+          <div>
+            <strong>{{ choice.room.room_name }}</strong>
+            <p class="fac-muted">{{ choice.room.building }} · {{ choice.room.capacity }} seats</p>
+            <p>{{ choice.day.strftime('%d %b %Y') }} · {{ choice.start.strftime('%H:%M') }}–{{ choice.end.strftime('%H:%M') }}</p>
+          </div>
+          {% if form_id %}
+            <button class="fac-button secondary" type="submit" form="{{ form_id }}" formnovalidate
+                    name="use_alternative" value="{{ choice.fields|tojson|forceescape }}">Use this option</button>
+          {% elif booking_requester %}
+            <a class="fac-button secondary" href="{{ url_for('bookings.create', attendees=attendees, **choice.fields) }}">Request this slot</a>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+{% endmacro %}
+
+{% macro suggestions(alternatives, preferred=none, form_id=none, attendees=none) %}
+  {% if alternatives is not none %}
+    <section class="fac-card booking-alternatives" id="booking-alternatives" aria-labelledby="booking-alt-heading">
+      <h2 id="booking-alt-heading">{{ 'Alternatives for ' ~ preferred.room_name if preferred else 'Alternative rooms and times' }}</h2>
+      {% if alternatives.same_time or alternatives.later %}
+        {% if form_id %}<p class="fac-muted">Choose an option to update the draft, then review and save it.</p>{% endif %}
+        {{ options("Other rooms at the same time", alternatives.same_time, form_id, attendees) }}
+        {{ options("Later slots of the same length", alternatives.later, form_id, attendees) }}
+      {% else %}
+        <p class="fac-muted">No alternatives were found in the three-day search. Try another date, a shorter time window, or a different group size.</p>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endmacro %}

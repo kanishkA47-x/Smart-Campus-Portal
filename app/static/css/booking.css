@@ -1,0 +1,36 @@
+/* Layout additions to the shared Facilities styles. */
+.booking-search {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+    align-items: end;
+}
+.booking-status-filter { grid-template-columns: minmax(0, 250px) auto; align-items: end; }
+.booking-form { max-width: 820px; }
+.booking-time-fields { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.booking-rooms, .booking-requests, .booking-options { list-style: none; padding: 0; margin: 0; }
+.booking-room { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.booking-room .booking-capacity { margin-top: 6px; font-weight: 680; }
+.booking-room-actions { margin-top: auto; padding-top: 7px; }
+.booking-room-actions a { font-weight: 680; text-decoration: underline; }
+.booking-alternatives { margin-block: 14px; }
+.booking-alternatives h3 { margin-block: 14px 7px; }
+.booking-options { display: grid; gap: 7px; }
+.booking-options li {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 8px 16px; border: 1px solid var(--fac-line); border-radius: 8px; padding: 9px 12px;
+}
+.booking-requests { display: grid; gap: 10px; margin-top: 15px; }
+.booking-request { display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, 250px); gap: 14px; }
+.booking-request-controls { display: grid; align-content: start; gap: 7px; }
+.booking-review { padding: 8px; border: 1px solid var(--fac-line); border-radius: 8px; }
+.booking-review .fac-form { margin-top: 7px; }
+.booking-rejected { background: #fbe9e4; color: #78352c; }
+.booking-module .booking-empty p { margin-block: 5px 12px; }
+.booking-module .booking-success { border-color: #8eb39b; background: #eef8ef; }
+.nav-links a[aria-current="page"] { color: white; text-decoration: underline; text-underline-offset: .3em; }
+
+@media (max-width: 880px) {
+    .booking-search, .booking-time-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 550px) {
+    .booking-search, .booking-time-fields, .booking-status-filter, .booking-request { grid-template-columns: minmax(0, 1fr); }
+}
