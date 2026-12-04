@@ -85,12 +85,21 @@
             Account Security
         </a>
 
+        <form action="{{ url_for('auth.logout') }}" method="POST">
+            <button class="logout-button" type="submit">Logout</button>
+        </form>
+
     </nav>
     {% endif %}
 
 </header>
 
 <main class="page-content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="message {{ category }}">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
     {% block content %}{% endblock %}
 </main>
 

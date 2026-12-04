@@ -48,7 +48,7 @@ def create_app(test_config=None):
 
     # Authentication
     from app.auth import auth_bp
-    from app.auth import recovery, routes as auth_routes
+    from app.auth import recovery, routes as auth_routes, admin
     from app.auth.commands import reset_password
 
     app.register_blueprint(auth_bp)
@@ -72,10 +72,7 @@ def create_app(test_config=None):
     from app.permissions import permissions_bp
     app.register_blueprint(permissions_bp)
 
-<<<<<<< HEAD
     # Google client ID template context
-=======
->>>>>>> 534fece1203aa6bf36b599f7bfae709bdc6f5078
     @app.context_processor
     def inject_google_client_id():
         return {

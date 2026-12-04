@@ -1,0 +1,38 @@
+{% extends 'shared/campus_module.html' %}
+{% set module_id = 'accounts-content' %}
+{% block title %}Manage Accounts | Thapar Smart Campus Portal{% endblock %}
+{% block module_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/manage_accounts.css') }}">{% endblock %}
+{% block module_class %} accounts-module{% endblock %}
+{% block module_heading %}Manage accounts{% endblock %}
+{% block module_intro %}Manage registered campus users and assign their access to Thapar's services.{% endblock %}
+{% block module_navigation %}<nav class="fac-nav" aria-label="Account administration"><a href="{{ url_for('auth.manage_accounts') }}" aria-current="page">Manage accounts</a><a href="{{ url_for('auth.dashboard') }}">Back to dashboard</a></nav>{% endblock %}
+{% block module_content %}
+<dl class="fac-stats accounts-stats">
+  <div><dt>Total registered accounts</dt><dd>{{ counts.values()|sum }}</dd></div>
+  <div><dt>Students</dt><dd>{{ counts.get('student', 0) }}</dd></div>
+  <div><dt>Administrators</dt><dd>{{ counts.get('org_admin', 0) }}</dd></div>
+  <div><dt>Other staff &amp; representatives</dt><dd>{{ counts.get('authority',0)+counts.get('security_guard',0)+counts.get('society_rep',0) }}</dd></div>
+</dl>
+<div class="fac-heading"><div><h2>Registered accounts</h2><p class="fac-muted">Search, select a role, and save the change. Access updates on the user's next request.</p></div><span class="fac-pill fac-available">Administrator access</span></div>
+<form class="fac-filters accounts-filters" method="get" action="{{ url_for('auth.manage_accounts') }}">
+  <label>Search name or email<input name="q" type="search" value="{{ q }}" placeholder="Search accounts"></label>
+  <label>Filter by role<select name="role"><option value="">All roles</option>{% for key, label in role_labels.items() %}<option value="{{ key }}" {% if selected_role == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+  <button class="fac-button" type="submit">Search</button><a class="fac-button secondary" href="{{ url_for('auth.manage_accounts') }}">Clear</a>
+</form>
+<div class="fac-card accounts-table-card">
+  <div class="accounts-result fac-muted">{{ rows|length }} account{{ '' if rows|length == 1 else 's' }} shown</div>
+  <div class="accounts-table-scroll"><table class="accounts-table"><thead><tr><th scope="col">Account</th><th scope="col">Current role</th><th scope="col">Assign role</th></tr></thead><tbody>
+  {% for account in rows %}
+    <tr><td><div class="accounts-person"><span class="accounts-avatar" aria-hidden="true">{{ account.name[:1]|upper }}</span><div><strong>{{ account.name }}</strong>{% if account.user_id == current_user_id %} <span class="fac-muted">(You)</span>{% endif %}<div class="fac-muted accounts-email">{{ account.email }}</div></div></div></td>
+    <td><span class="fac-pill role-{{ account.role }}">{{ role_labels[account.role] }}</span></td>
+    <td>{% if account.user_id == current_user_id %}<span class="fac-muted accounts-locked">Your admin role is protected</span>{% else %}
+      <form class="accounts-change" method="post" action="{{ url_for('auth.update_account_role',user_id=account.user_id) }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="previous_role" value="{{ account.role }}"><input type="hidden" name="q" value="{{ q }}"><input type="hidden" name="filter_role" value="{{ selected_role }}">
+        <select name="role" aria-label="Role for {{ account.name }}">{% for key,label in role_labels.items() %}<option value="{{ key }}" {% if account.role == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+        <button class="fac-button" type="submit">Save role</button>
+      </form>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="3" class="fac-muted">No accounts match your search.</td></tr>{% endfor %}
+  </tbody></table></div>
+</div>
+<p class="fac-muted accounts-footnote">New accounts start as students. Only administrators can assign elevated access. Passwords and recovery codes are never displayed.</p>
+{% endblock %}
