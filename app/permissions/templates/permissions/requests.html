@@ -1,0 +1,16 @@
+{% extends 'permissions/layout.html' %}
+{% from 'permissions/_card.html' import details, action with context %}
+{% block night_content %}
+<div class="fac-heading"><div><h2>{{ 'Review requests' if night_manager else 'My requests' }}</h2><p class="fac-muted">{{ 'Approve or reject requests from students in your organisation.' if night_manager else 'Track your requests and view your approved gate verification codes.' }}</p></div><span class="fac-muted">India Standard Time (IST)</span></div>
+<div class="night-list">
+{% for p in rows %}<article class="fac-card night-request"><div>{{ details(p) }}</div><div class="night-controls">
+{% if night_student %}
+{% if p.id in codes %}<div class="night-code"><span class="fac-muted">Your verification code</span><strong>{{ codes[p.id] }}</strong><p class="fac-muted">Show at the gate. Single use.</p></div>{% endif %}
+{% if p.status.value in ('PENDING','APPROVED') %}{{ action(p,'cancel','Cancel request',night_csrf,'secondary') }}{% endif %}
+{% elif night_manager and p.status.value == 'PENDING' %}
+{{ action(p,'approve','Approve request',night_csrf) }}
+<form class="fac-form" method="post" action="{{ url_for('permissions.act', permission_id=p.id, action='reject') }}"><input type="hidden" name="night_csrf" value="{{ night_csrf }}"><label>Rejection reason<input name="remarks" required placeholder="Enter reason"></label><button class="fac-button danger" type="submit">Reject request</button></form>
+{% endif %}</div></article>
+{% else %}<div class="fac-notice"><h3>No night permission requests yet</h3><p class="fac-muted">{{ 'New student requests will appear here.' if night_manager else 'Submit a request to get started.' }}</p></div>{% endfor %}
+</div>
+{% endblock %}

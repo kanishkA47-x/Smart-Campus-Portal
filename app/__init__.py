@@ -52,6 +52,10 @@ def create_app(test_config=None):
     from app.item_bookings import item_bookings_bp
     app.register_blueprint(item_bookings_bp)
 
+    # Night permissions
+    from app.permissions import permissions_bp
+    app.register_blueprint(permissions_bp)
+
     @app.context_processor
     def inject_google_client_id():
         return {

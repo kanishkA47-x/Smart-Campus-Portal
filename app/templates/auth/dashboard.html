@@ -96,7 +96,13 @@
                 <div class="service-icon">🌙</div>
                 <h3>Night Permissions</h3>
                 <p>Submit and review hostel night permission requests.</p>
-                <span class="service-status status-development">Under development</span>
+                {% if 'night_permissions' in (modules|map(attribute='module_key')|list) %}
+                <span class="service-status status-active">Available</span>
+                <a class="service-link" href="{{ url_for('permissions.index') }}">Open Night Permissions →</a>
+                {% else %}
+                <span class="service-status status-development">Not enabled</span>
+                <p>Ask your organisation administrator to enable this module.</p>
+                {% endif %}
             </div>
 
         </div>
