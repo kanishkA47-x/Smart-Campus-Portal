@@ -23,6 +23,7 @@
     <nav class="nav-links">
         <a href="{{ url_for('auth.dashboard') }}">Dashboard</a>
         <a href="{{ url_for('facilities.rooms') }}">Facilities</a>
+        <a href="{{ url_for('bookings.index') }}"{% if request.blueprint == 'bookings' %} aria-current="page"{% endif %}>Room Booking</a>
         <a href="{{ url_for('facilities.equipment') }}">Equipment</a>
         <a href="{{ url_for('facilities.maintenance') }}">Maintenance</a>
 

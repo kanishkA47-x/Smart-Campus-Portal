@@ -131,6 +131,34 @@ class BookingIntegrationTest(unittest.TestCase):
         with self.app.app_context():
             self.assertEqual(db.session.get(Booking, booking_id).status, "APPROVED")
 
+    def test_shared_module_room_search_and_request_views(self):
+        student, manager = self.client_for("student"), self.client_for("manager")
+        self.assertEqual(self.submit(student, "/bookings/new", **self.slot).status_code, 303)
+        filters = {field: value for field, value in self.slot.items() if field != "purpose"}
+        search = manager.get("/bookings/", query_string=filters)
+        self.assertIn(b"Alternatives for Main Hall", search.data)
+        self.assertIn(b"Held for this time", search.data)
+        self.assertIn(b"Under maintenance", search.data)
+        self.assertIn(b"Review requests", search.data)
+        self.assertNotIn(b"Other Campus Hall", search.data)
+        self.assertNotIn(b"Request this room", search.data)
+        self.assertIn(b"Request this room", student.get("/bookings/", query_string=filters).data)
+        draft = student.get("/bookings/new", query_string=dict(filters, room_id=self.rooms["Seminar Room"]))
+        self.assertIn(f'value="{filters["booking_date"]}"'.encode(), draft.data)
+        self.assertIn(b'value="20"', draft.data)
+        self.assertIn(self.slot["purpose"].encode(), manager.get("/bookings/requests?status=PENDING").data)
+        self.assertNotIn(self.slot["purpose"].encode(), manager.get("/bookings/requests?status=APPROVED").data)
+        self.assertIn(b"fac-hero", manager.get("/facilities/rooms").data)
+        self.assertIn(b"fac-hero", search.data)
+
+        other = self.client_for("other")
+        with self.app.app_context():
+            db.session.delete(db.session.get(Room, self.rooms["Other Campus Hall"]))
+            db.session.commit()
+        empty = other.get("/bookings/")
+        self.assertIn(b"No rooms have been added for this organisation", empty.data)
+        self.assertIn(b'href="/facilities/rooms/new">Add a room in Facilities', empty.data)
+
     def test_two_concurrent_students_cannot_hold_the_same_slot(self):
         barrier = Barrier(2)
 

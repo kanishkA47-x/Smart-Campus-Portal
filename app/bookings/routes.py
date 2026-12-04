@@ -2,7 +2,7 @@
 
 import hashlib
 import json
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from secrets import compare_digest, token_urlsafe
 
 from flask import abort, current_app, flash, g, redirect, render_template, request, session, url_for
@@ -11,7 +11,9 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.auth.routes import login_required
 from app.bookings import bookings_bp
-from app.bookings.availability import bookable_rooms, campus_now, find_alternatives, has_conflict
+from app.bookings.availability import (
+    bookable_rooms, campus_now, campus_room_availability, find_alternatives, has_conflict,
+)
 from app.models import Booking, Membership, OrganizationModule, Room, db
 
 MANAGER_ROLES = ("authority", "org_admin")
@@ -56,7 +58,9 @@ def booking_context():
     if "booking_csrf" not in session:
         session["booking_csrf"] = token_urlsafe(32)
     return {"booking_csrf": session["booking_csrf"], "booking_revision": booking_revision,
-            "can_edit_booking": can_edit_booking}
+            "can_edit_booking": can_edit_booking,
+            "booking_manager": g.booking_role in MANAGER_ROLES,
+            "booking_requester": g.booking_role in REQUESTER_ROLES}
 
 
 @bookings_bp.errorhandler(SQLAlchemyError)
@@ -99,22 +103,36 @@ def check_revision(booking):
     return request.form.get("revision") == booking_revision(booking)
 
 
-def parse_slot(form):
+def parse_time_window(form):
     try:
-        room_id = int(form.get("room_id", ""))
         attendees = int(form.get("attendees", ""))
         day = date.fromisoformat(form.get("booking_date", ""))
         start = time.fromisoformat(form.get("start_time", ""))
         end = time.fromisoformat(form.get("end_time", ""))
     except ValueError:
-        raise ValueError("Choose a room, date, valid time range and attendee count.") from None
-    if not (0 < room_id < 2**63 and attendees > 0) or start.tzinfo or end.tzinfo:
-        raise ValueError("Choose a campus room and a positive attendee count.")
+        raise ValueError("Choose a date, valid time range and attendee count.") from None
+    if attendees < 1 or start.tzinfo or end.tzinfo:
+        raise ValueError("Enter a positive attendee count and local campus times.")
     if start >= end:
         raise ValueError("End time must be later than start time on the same day.")
     if datetime.combine(day, start) <= campus_now():
         raise ValueError("Choose a start time in the future. Times are in IST.")
-    return room_id, day, start, end, attendees
+    return day, start, end, attendees
+
+
+def parse_slot(form):
+    room_id = parse_room_number(form.get("room_id", ""))
+    if room_id is None:
+        raise ValueError("Choose a campus room.")
+    return room_id, *parse_time_window(form)
+
+
+def parse_room_number(value):
+    try:
+        number = int(value)
+    except ValueError:
+        return None
+    return number if 0 < number < 2**63 else None
 
 
 def slot_issue(room_id, day, start, end, attendees, exclude_id=None):
@@ -159,18 +177,45 @@ def proposed_slot():
 
 @bookings_bp.get("/")
 def index():
+    today = campus_now().date()
+    defaults = {"booking_date": (today + timedelta(days=1)).isoformat(),
+                "start_time": "10:00", "end_time": "11:30", "attendees": "20"}
+    form = {field: request.args.get(field, value) for field, value in defaults.items()}
+    preferred_id = parse_room_number(request.args.get("room_id", ""))
+    rooms, error, alternatives, preferred = [], "", None, None
+    try:
+        day, start, end, attendees = parse_time_window(form)
+    except ValueError as exc:
+        error = str(exc)
+    else:
+        rooms = campus_room_availability(g.booking_org_id, day, start, end, attendees)
+        preferred = next((room for room, reason in rooms if reason and room.room_id == preferred_id), None)
+        if preferred is not None or (rooms and all(reason for _, reason in rooms)):
+            alternatives = find_alternatives(
+                g.booking_org_id, preferred.room_id if preferred is not None else None,
+                day, start, end, attendees,
+            )
+    return render_template(
+        "bookings/availability.html", form=form, today=today, rooms=rooms, error=error,
+        preferred=preferred, alternatives=alternatives,
+        available_count=sum(not reason for _, reason in rooms),
+    )
+
+
+@bookings_bp.get("/requests")
+def requests_list():
     query = Booking.query.filter_by(organization_id=g.booking_org_id)
     if g.booking_role not in MANAGER_ROLES:
         query = query.filter_by(membership_id=g.booking_membership_id)
+    statuses = ("PENDING", "APPROVED", "REJECTED", "CANCELLED")
+    selected = request.args.get("status", "").upper()
+    if selected in statuses:
+        query = query.filter_by(status=selected)
     bookings = query.order_by(Booking.booking_date.desc(), Booking.start_time.desc()).all()
-    rooms = bookable_rooms(g.booking_org_id).order_by(Room.room_name).all()
-    room_names = dict(
-        db.session.query(Room.room_id, Room.room_name).filter_by(
-            organization_id=g.booking_org_id,
-        ).all()
-    )
+    rooms = {room.room_id: room for room in Room.query.filter_by(organization_id=g.booking_org_id)}
     return render_template("bookings/list.html", bookings=bookings, rooms=rooms,
-                           membership=g.booking_membership, room_names=room_names)
+                           selected_status=selected, statuses=statuses,
+                           membership=g.booking_membership)
 
 
 @bookings_bp.route("/new", methods=["GET", "POST"])
@@ -197,8 +242,10 @@ def edit_request(booking_id=None):
         abort(403)
     if not submitted:
         form = booking_form(booking)
-        if booking is None and "room_id" in request.args:
-            form["room_id"] = request.args["room_id"]
+        if booking is None:
+            for field in (*SLOT_FIELDS, "attendees"):
+                if field in request.args:
+                    form[field] = request.args[field]
         return render_request(form, booking)
     if booking is not None and not check_revision(booking):
         return render_request(booking_form(booking), booking,
@@ -241,7 +288,7 @@ def edit_request(booking_id=None):
     booking.purpose, booking.attendees = purpose, attendees
     db.session.commit()
     flash(message, "success")
-    return redirect(url_for("bookings.index"), code=303)
+    return redirect(url_for("bookings.requests_list"), code=303)
 
 
 @bookings_bp.post("/<int:booking_id>/decision")
@@ -254,14 +301,14 @@ def decision(booking_id):
         abort(400)
     if action == "REJECT" and not 1 <= len(reason) <= 300:
         flash("Enter a rejection reason of up to 300 characters.", "error")
-        return redirect(url_for("bookings.index"), code=303)
+        return redirect(url_for("bookings.requests_list"), code=303)
 
     begin_write()
     booking = find_booking(booking_id)
     if booking.status != "PENDING" or not check_revision(booking):
         db.session.rollback()
         flash("This booking has changed. Review the current request first.", "warning")
-        return redirect(url_for("bookings.index"), code=303)
+        return redirect(url_for("bookings.requests_list"), code=303)
     if action == "APPROVE":
         form = booking_form(booking)
         try:
@@ -269,7 +316,7 @@ def decision(booking_id):
         except ValueError as err:
             db.session.rollback()
             flash(str(err), "error")
-            return redirect(url_for("bookings.index"), code=303)
+            return redirect(url_for("bookings.requests_list"), code=303)
         problem = slot_issue(*slot, exclude_id=booking_id)
         if problem:
             db.session.rollback()
@@ -287,7 +334,7 @@ def decision(booking_id):
     booking.reviewed_by_membership_id = g.booking_membership_id
     db.session.commit()
     flash(message, "success")
-    return redirect(url_for("bookings.index"), code=303)
+    return redirect(url_for("bookings.requests_list"), code=303)
 
 
 @bookings_bp.post("/<int:booking_id>/cancel")
@@ -300,8 +347,8 @@ def cancel(booking_id):
     if not check_revision(booking):
         db.session.rollback()
         flash("This booking has changed. Review the current request first.", "warning")
-        return redirect(url_for("bookings.index"), code=303)
+        return redirect(url_for("bookings.requests_list"), code=303)
     booking.status = "CANCELLED"
     db.session.commit()
     flash("Booking cancelled successfully.", "success")
-    return redirect(url_for("bookings.index"), code=303)
+    return redirect(url_for("bookings.requests_list"), code=303)

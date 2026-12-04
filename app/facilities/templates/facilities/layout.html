@@ -1,24 +1,22 @@
-{% extends parent_template %}
-{% block extra_head %}
-  <link rel="stylesheet" href="{{ url_for('facilities.static', filename='facilities.css') }}">
-{% endblock %}
-{% block content %}
-  <section class="fac" id="fac-content" tabindex="-1">
-    <header class="fac-hero">
-      {% if facility_demo %}<span class="fac-pill fac-demo">Demo data · {{ fac_user.name }}</span>{% endif %}
-      <h1>Facilities &amp; resources</h1>
-      <p>Find rooms, check equipment and see the latest maintenance updates.</p>
-    </header>
+{% extends "shared/campus_module.html" %}
+{% set module_base = parent_template %}
+{% set module_id = "fac-content" %}
 
-    <nav class="fac-nav" aria-label="Facilities">
-      {% for endpoint, label, route_prefix in
-          [('facilities.rooms', 'Rooms', 'facilities.room'),
-           ('facilities.equipment', 'Equipment', 'facilities.equipment'),
-           ('facilities.maintenance', 'Maintenance', 'facilities.maintenance')] %}
-        <a href="{{ url_for(endpoint) }}"{% if request.endpoint.startswith(route_prefix) %} aria-current="page"{% endif %}>{{ label }}</a>
-      {% endfor %}
-    </nav>
-
-    {% block facility_content %}{% endblock %}
-  </section>
+{% block module_badge %}
+  {% if facility_demo %}<span class="fac-pill fac-demo">Demo data · {{ fac_user.name }}</span>{% endif %}
 {% endblock %}
+{% block module_heading %}Facilities &amp; resources{% endblock %}
+{% block module_intro %}Find rooms, check equipment and see the latest maintenance updates.{% endblock %}
+
+{% block module_navigation %}
+<nav class="fac-nav" aria-label="Facilities">
+  {% for endpoint, label, route_prefix in
+      [('facilities.rooms', 'Rooms', 'facilities.room'),
+       ('facilities.equipment', 'Equipment', 'facilities.equipment'),
+       ('facilities.maintenance', 'Maintenance', 'facilities.maintenance')] %}
+    <a href="{{ url_for(endpoint) }}"{% if request.endpoint.startswith(route_prefix) %} aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+{% endblock %}
+
+{% block module_content %}{% block facility_content %}{% endblock %}{% endblock %}
