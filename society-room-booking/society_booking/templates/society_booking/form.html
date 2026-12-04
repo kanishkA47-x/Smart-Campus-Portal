@@ -1,0 +1,52 @@
+{% extends "society_booking/layout.html" %}
+{% from "society_booking/forms.html" import time_fields, token with context %}
+{% from "society_booking/alternatives.html" import suggestion_panel with context %}
+{% block booking_content %}
+  <div class="sb-heading">
+    <div>
+      <h2>{{ 'Edit request' if booking else 'Request a room' }}</h2>
+      <p class="sb-muted">{{ 'Change the room, slot or event details.' if booking else 'Tell the reviewer what your society needs for this event.' }}</p>
+    </div>
+    <span class="sb-timezone">{{ booking_timezone }}</span>
+  </div>
+  {% if error %}<p class="sb-notice sb-error" role="alert">{{ error }}</p>{% endif %}
+  {% if notice %}<p class="sb-notice sb-success" role="status">{{ notice }}</p>{% endif %}
+  {{ suggestion_panel(alternatives, 'draft') }}
+  <form method="post" class="sb-panel sb-edit" id="sb-booking-form">
+    {{ token() }}
+    {% if booking %}
+      <input type="hidden" name="version" value="{{ form.get('version', '') }}">
+      <p><strong>Society</strong> · {{ booking.society.name }}</p>
+    {% else %}
+      <label><span id="sb-society-label">Society</span>
+        <select name="society_id" aria-labelledby="sb-society-label" required>
+          <option value="">Choose a society</option>
+          {% for society in booking_actor.societies %}
+            <option value="{{ society.id }}"{% if form.get('society_id') == society.id or
+              (not form.get('society_id') and booking_actor.societies|length == 1) %} selected{% endif %}>{{ society.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    {% endif %}
+    <label><span id="sb-room-label">Room</span>
+      <select name="room_id" aria-labelledby="sb-room-label" required>
+        <option value="">Choose a room</option>
+        {% for room in rooms %}
+          <option value="{{ room.id }}"{% if form.get('room_id') == room.id %} selected{% endif %}{% if not room.bookable %} disabled{% endif %}>
+            {{ room.name }} · {{ room.location }} · {{ room.capacity }} seats{% if not room.bookable %} · unavailable{% endif %}
+          </option>
+        {% endfor %}
+      </select>
+    </label>
+    <div class="sb-field-grid">{{ time_fields(form) }}</div>
+    <label>Event title <input name="title" value="{{ form.get('title', '') }}" required minlength="4" maxlength="100" placeholder="e.g. Theatre rehearsal"></label>
+    <label>Purpose or special requests
+      <textarea name="notes" maxlength="800" rows="4" placeholder="e.g. Seating layout, accessibility needs, or equipment for the event">{{ form.get('notes', '') }}</textarea>
+    </label>
+    <div class="sb-actions">
+      <button type="submit" class="sb-button">{{ 'Save changes' if booking else 'Submit request' }}</button>
+      <button type="submit" class="sb-button sb-secondary" name="check_slot" value="1" formnovalidate>Check this slot</button>
+      <a href="{{ url_for('.detail', booking_id=booking.id) if booking else url_for('.index') }}">Cancel</a>
+    </div>
+  </form>
+{% endblock %}

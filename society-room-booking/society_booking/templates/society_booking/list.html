@@ -1,0 +1,38 @@
+{% extends "society_booking/layout.html" %}
+{% from "society_booking/forms.html" import status %}
+{% block booking_content %}
+  <div class="sb-heading">
+    <div>
+      <h2>{{ 'Review requests' if review else 'My requests' }}</h2>
+      <p class="sb-muted">{{ 'Open a request to check details, make changes or record a decision.' if review else 'Track your society room requests and read review notes.' }}</p>
+    </div>
+    {% if not review and booking_actor.societies %}<a class="sb-button" href="{{ url_for('.index') }}">Find a room</a>{% endif %}
+  </div>
+  {% if review %}
+    <form method="get" action="{{ url_for('.review_queue') }}" class="sb-panel sb-filter">
+      <label>Status
+        <select name="status">
+          {% for name in ['pending', 'approved', 'rejected', 'cancelled', 'all'] %}
+            <option value="{{ name }}"{% if name == selected_status %} selected{% endif %}>{{ name|capitalize }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button class="sb-button" type="submit">Filter requests</button>
+    </form>
+  {% endif %}
+  <ul class="sb-list">
+    {% for booking in requests %}
+      {% set room = rooms.get(booking.details.room_id) %}
+      <li class="sb-panel sb-list-row">
+        <div>
+          <h3><a href="{{ url_for('.detail', booking_id=booking.id) }}">{{ booking.details.title }}</a></h3>
+          <p class="sb-muted">{{ booking.society.name }} · {{ room.name if room else 'Room ' ~ booking.details.room_id }}</p>
+        </div>
+        <p>{{ (booking.details.slot.start|booking_local).strftime('%d %b %Y · %H:%M') }}–{{ (booking.details.slot.end|booking_local).strftime('%H:%M') }}</p>
+        {{ status(booking.status.value) }}
+      </li>
+    {% else %}
+      <li class="sb-panel">{{ 'No requests match this filter.' if review else 'You haven’t submitted a room request yet.' }}</li>
+    {% endfor %}
+  </ul>
+{% endblock %}

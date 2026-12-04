@@ -1,0 +1,25 @@
+{% extends booking_parent %}
+{% block content %}
+<section class="sb" id="booking-page" tabindex="-1">
+  <header class="sb-hero">
+    {% if booking_demo %}<span class="sb-demo">Demo · {{ booking_actor.name }}</span>{% endif %}
+    <h1>Society room booking</h1>
+    <p>Find a campus space for your society’s next practice, meeting, or event.</p>
+  </header>
+  <nav class="sb-nav" aria-label="Room booking">
+    {% set links = [('.index', 'Find a room', ['index', 'new']), ('.my_requests', 'My requests', ['my_requests'])] %}
+    {% if booking_actor.is_admin %}{% set links = links + [('.review_queue', 'Review requests', ['review_queue'])] %}{% endif %}
+    {% for endpoint, label, active in links %}
+      <a href="{{ url_for(endpoint) }}"{% if request.endpoint.split('.')[-1] in active or
+          (request.endpoint in ['society_booking.detail', 'society_booking.edit', 'society_booking.decide'] and
+          ((endpoint == '.review_queue' and booking_actor.is_admin) or
+           (endpoint == '.my_requests' and not booking_actor.is_admin))) %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+    {% if booking_actor.is_admin and booking_manage_rooms_url %}<a href="{{ booking_manage_rooms_url }}">Manage rooms ↗</a>{% endif %}
+  </nav>
+  {% for message in get_flashed_messages(category_filter=['booking-ok']) %}
+    <p class="sb-notice sb-success" role="status">{{ message }}</p>
+  {% endfor %}
+  {% block booking_content %}{% endblock %}
+</section>
+{% endblock %}

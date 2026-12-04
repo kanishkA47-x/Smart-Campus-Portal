@@ -1,0 +1,8 @@
+{% extends "society_booking/layout.html" %}
+{% block booking_content %}
+  <div class="sb-panel sb-error-page">
+    <h2>{{ heading }}</h2>
+    <p>{{ message }}</p>
+    <a href="{{ url_for('.index') }}">Go to room availability</a>
+  </div>
+{% endblock %}

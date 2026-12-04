@@ -1,0 +1,15 @@
+{% macro token() -%}
+  <input type="hidden" name="booking_csrf" value="{{ booking_form_token() }}">
+  {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+{%- endmacro %}
+
+{% macro time_fields(form) %}
+  <label>Date <input type="date" name="date" value="{{ form.get('date', '') }}" required></label>
+  <label>Start time <input type="time" name="start" value="{{ form.get('start', '') }}" required></label>
+  <label>End time <input type="time" name="end" value="{{ form.get('end', '') }}" required></label>
+  <label>Attendees <input type="number" name="attendees" min="1" max="999999" value="{{ form.get('attendees', '') }}" required></label>
+{% endmacro %}
+
+{% macro status(value) -%}
+  <span class="sb-status sb-status-{{ value }}">{{ value|capitalize }}</span>
+{%- endmacro %}

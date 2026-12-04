@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Society Room Booking | {{ booking_campus }}</title>
+  <link rel="stylesheet" href="{{ url_for('society_booking.static', filename='booking.css') }}">
+</head>
+<body class="sb-body">
+  <a class="sb-skip" href="#booking-page">Skip to booking</a>
+  <header class="sb-shell">
+    <div class="sb-shell-inner">
+      <strong>{{ booking_campus }}</strong>
+      <nav aria-label="Campus portal"><a href="{{ url_for('society_booking.index') }}" aria-current="page">Room Booking</a></nav>
+      {% if booking_demo %}
+        <form action="{{ url_for('demo_logout') }}" method="post">
+          <input type="hidden" name="booking_csrf" value="{{ booking_form_token() }}">
+          <button type="submit">Switch demo role</button>
+        </form>
+      {% endif %}
+    </div>
+  </header>
+  <main>{% block content %}{% endblock %}</main>
+</body>
+</html>
